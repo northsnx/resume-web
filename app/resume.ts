@@ -20,6 +20,7 @@ export type Resume = {
   scale: number;
   spacing: number;
   headingLang: "en" | "th";
+  chosenSample?: boolean;
 };
 
 export const colors = [
@@ -80,7 +81,7 @@ export const draftKey = "resumate.v1";
 
 export function readDraft(): Resume {
   const raw = localStorage.getItem(draftKey);
-  if (!raw) return example;
+  if (!raw) return emptyResume;
   const item = JSON.parse(raw);
   if (!item || Object.keys(emptyResume).some(key => typeof item[key] !== typeof emptyResume[key as keyof Resume])
     || ![item.work, item.education].every(entries => Array.isArray(entries)
@@ -91,6 +92,13 @@ export function readDraft(): Resume {
     throw new Error("Invalid resume data");
   }
   return item;
+}
+
+export function hasContent(data: Resume) {
+  return [data.firstName, data.lastName, data.role, data.email, data.phone, data.location,
+    data.website, data.summary, data.skills, data.languages, data.photo].some(value => value.trim())
+    || [...data.work, ...data.education].some(row =>
+      [row.title, row.organization, row.period, row.detail].some(value => value.trim()));
 }
 
 export async function preparePhoto(file: File) {

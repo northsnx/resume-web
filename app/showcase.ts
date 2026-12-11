@@ -1,4 +1,4 @@
-import { colors, example, type Resume, type Template } from "./resume";
+import { colors, emptyResume, example, readDraft, type Resume, type Template } from "./resume";
 
 export const designs = [
   { id: "Modern", accent: colors[0][1], caption: "เน้นตำแหน่งงานและลำดับประสบการณ์", theme: "blue" },
@@ -24,11 +24,25 @@ export const thaiExample: Resume = {
   languages: "ไทย (ภาษาแม่), อังกฤษ (ระดับใช้งานได้ดี)",
 };
 
-export function openDesign(draft: Resume, query: string, saved: boolean): Resume {
+export function initialDraft(): Resume {
+  const draft = readDraft();
+  if (draft === emptyResume || draft.chosenSample) return draft;
+
+  // Older versions saved a demo automatically on template selection. Keep all user edits.
+  const { template, accent, scale, spacing, headingLang } = draft;
+  const design = { template, accent, scale, spacing, headingLang };
+  const isDemo = [example, thaiExample].some(sample => {
+    const original = { ...sample, ...design };
+    return (Object.keys(original) as (keyof Resume)[]).every(key =>
+      JSON.stringify(draft[key]) === JSON.stringify(original[key]));
+  });
+  return isDemo ? { ...emptyResume, ...design } : draft;
+}
+
+export function openDesign(draft: Resume, query: string): Resume {
   const params = new URLSearchParams(query);
   const design = designs.find(item => item.id === params.get("template"));
   if (!design) return draft;
   const language = params.get("lang") === "th" ? "th" : "en";
-  const source = saved ? draft : language === "th" ? thaiExample : example;
-  return { ...source, template: design.id, accent: design.accent, headingLang: language };
+  return { ...draft, template: design.id, accent: design.accent, headingLang: language };
 }

@@ -8,14 +8,14 @@ import {
 } from "lucide-react";
 import { Content, Settings, Swatches, Templates } from "./Editor";
 import { browserMeasure, estimatedWidth, layoutResume, WIDTH, type Measure } from "./document";
-import { draftKey, emptyResume, example, readDraft, type Resume } from "./resume";
+import { draftKey, emptyResume, example, hasContent, type Resume } from "./resume";
 import Paper from "./Paper";
-import { openDesign, thaiExample } from "./showcase";
+import { initialDraft, openDesign, thaiExample } from "./showcase";
 
 const tabs = [["content", "เนื้อหา", FilePenLine], ["templates", "เทมเพลต", LayoutTemplate], ["design", "ปรับแต่ง", SlidersHorizontal]] as const;
 type Tab = typeof tabs[number][0];
 type History = { past: Resume[]; present: Resume; future: Resume[] };
-const initial: History = { past: [], present: example, future: [] };
+const initial: History = { past: [], present: emptyResume, future: [] };
 
 function useDraft() {
   const [history, setHistory] = useState(initial);
@@ -25,10 +25,9 @@ function useDraft() {
 
   useEffect(() => {
     try {
-      const draft = readDraft();
-      const saved = !!localStorage.getItem(draftKey);
-      const selected = openDesign(draft, window.location.search, saved);
-      setHistory({ ...initial, past: saved && selected !== draft ? [draft] : [], present: selected });
+      const draft = initialDraft();
+      const selected = openDesign(draft, window.location.search);
+      setHistory({ ...initial, past: selected !== draft && hasContent(draft) ? [draft] : [], present: selected });
       setStatus(selected === draft ? "saved" : "editing");
     } catch { setStatus("error"); }
   }, []);
@@ -96,6 +95,7 @@ export default function Builder() {
   const editor = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const currentZoom = zoom ?? fit;
+  const blank = !hasContent(data);
   const pages = useMemo(() => layoutResume(data, measure), [data, measure]);
 
   useEffect(() => {
@@ -145,7 +145,8 @@ export default function Builder() {
   function confirmReset() {
     const sample = data.headingLang === "th" ? thaiExample : example;
     const { template, accent, scale, spacing, headingLang } = data;
-    change({ ...(reset === "blank" ? emptyResume : sample), template, accent, scale, spacing, headingLang });
+    change({ ...(reset === "blank" ? emptyResume : sample), chosenSample: reset === "example",
+      template, accent, scale, spacing, headingLang });
     resetDialog.current?.close();
     editor.current?.scrollTo({ top: 0 });
     viewport.current?.scrollTo({ top: 0 });
@@ -183,7 +184,8 @@ export default function Builder() {
         <button className="secondary preview-toggle" onClick={togglePreview} aria-label={preview ? "กลับไปแก้ไข" : "ดูตัวอย่าง"}>
           {preview ? <X size={18}/> : <Eye size={19}/>}<span>{preview ? "กลับไปแก้ไข" : "ดูตัวอย่าง"}</span>
         </button>
-        <button className="primary" onClick={download} disabled={busy} aria-label="ดาวน์โหลด PDF">
+        <button className="primary" onClick={download} disabled={busy || blank} aria-label="ดาวน์โหลด PDF"
+          title={blank ? "กรอกข้อมูลก่อนดาวน์โหลด PDF" : undefined}>
           {busy ? <LoaderCircle size={18} className="spin"/> : <Download size={18}/>}
           <span className="download-text">{busy ? "กำลังสร้าง PDF" : "ดาวน์โหลด PDF"}</span><span className="short-text">PDF</span>
         </button>
@@ -226,6 +228,10 @@ export default function Builder() {
           <div className="sheets" style={{ width: WIDTH * currentZoom / 100 }}>
             {pages.map((page, index) => <div key={index} className="sheet">
               <Paper page={page} photo={data.photo} index={index}/>
+              {blank && <div className="empty-preview">
+                <FilePenLine size={30} strokeWidth={1.6}/>
+                <p>ข้อมูลที่กรอกจะแสดงที่นี่</p>
+              </div>}
               <p className="page-number">A4 &nbsp;·&nbsp; หน้า {index + 1} / {pages.length}</p>
             </div>)}
           </div>

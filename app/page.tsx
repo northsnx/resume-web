@@ -7,8 +7,8 @@ import {
   Check, Download, FilePenLine, LayoutGrid, Menu, Minus, Plus, ScanSearch, X,
 } from "lucide-react";
 import { browserMeasure, estimatedWidth, layoutResume, type Measure } from "./document";
-import { draftKey, example, type Template } from "./resume";
-import { designs, thaiExample } from "./showcase";
+import { example, hasContent, type Template } from "./resume";
+import { designs, initialDraft, thaiExample } from "./showcase";
 import Logo from "./Logo";
 import Paper from "./Paper";
 import "./home.css";
@@ -132,7 +132,7 @@ export default function LandingPage() {
   useEffect(() => {
     let alive = true;
     function refreshDraft() {
-      try { setSaved(!!localStorage.getItem(draftKey)); }
+      try { setSaved(hasContent(initialDraft())); }
       catch { setSaved(false); }
     }
     refreshDraft();

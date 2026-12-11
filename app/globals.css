@@ -220,7 +220,13 @@ h2, .section-button { font-size: 1.17rem; font-weight: 700; letter-spacing: -.01
 .zoom button:hover:not(:disabled), .fit:hover { color: var(--blue); background: #f8faff; }
 .viewport { padding: 1px var(--canvas-pad) 20px; }
 .sheets { margin: 0 auto; }
-.sheet { width: 100%; }
+.sheet { position: relative; width: 100%; }
+.empty-preview {
+  position: absolute; top: 32%; left: 0; right: 0; display: grid; justify-items: center; gap: 12px;
+  color: var(--muted); font-size: .95rem; pointer-events: none; text-align: center;
+}
+.empty-preview svg { color: var(--soft); }
+@media print { .empty-preview { display: none; } }
 .paper { display: block; width: 100%; height: auto; aspect-ratio: 794 / 1123; background: white; }
 .paper text { white-space: pre; }
 .sheet .paper { box-shadow: 0 3px 15px #142a5410, 0 1px 3px #172e5310; outline: 1px solid #1d39590b; }
