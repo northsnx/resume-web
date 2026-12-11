@@ -1,0 +1,241 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Check, Download, FilePenLine, LayoutGrid, Menu, Minus, Plus, ScanSearch, X,
+} from "lucide-react";
+import { browserMeasure, estimatedWidth, layoutResume, type Measure } from "./document";
+import { draftKey, example, type Template } from "./resume";
+import { designs, thaiExample } from "./showcase";
+import Logo from "./Logo";
+import Paper from "./Paper";
+import "./home.css";
+
+const navigation = [
+  ["#templates", "เทมเพลต"], ["#how-it-works", "วิธีใช้งาน"], ["#faq", "คำถามที่พบบ่อย"],
+] as const;
+
+const questions = [
+  ["ดาวน์โหลดเรซูเม่ฟรีจริงไหม", "ฟรีทุกเทมเพลต คุณดาวน์โหลดไฟล์ PDF ขนาด A4 ได้โดยไม่มีลายน้ำ และแก้ไขเพื่อดาวน์โหลดใหม่ได้ทุกครั้งที่ต้องการ"],
+  ["ทำเรซูเม่ได้ทั้งภาษาไทยและภาษาอังกฤษไหม", "พิมพ์ข้อมูลได้ทั้งสองภาษาในเรซูเม่ฉบับเดียว เลือกภาษาของชื่อหัวข้อในแท็บ “ปรับแต่ง” ได้ตลอดเวลา ข้อความที่คุณเขียนไว้จะยังคงเป็นภาษาเดิม"],
+  ["ข้อมูลและรูปภาพของฉันเก็บไว้ที่ไหน", "ข้อมูลและรูปถ่ายจะอยู่ในเบราว์เซอร์ที่คุณใช้บนอุปกรณ์นี้ เราสร้างไฟล์ PDF ในเบราว์เซอร์ของคุณด้วย หากใช้เครื่องสาธารณะ ให้กด “เริ่มใหม่” ที่ท้ายแบบฟอร์มแล้วปิดแท็บหลังดาวน์โหลด"],
+  ["กลับมาแก้ไขภายหลังได้ไหม", "ได้ เปิดเว็บไซต์เดิมในเบราว์เซอร์และอุปกรณ์เดิม แล้วกด “แก้ไขเรซูเม่ต่อ” เพื่อเปิดฉบับร่างล่าสุด เราเก็บร่างไว้ครั้งละหนึ่งฉบับ หากล้างข้อมูลเว็บไซต์หรือปิดหน้าต่างส่วนตัว ฉบับร่างอาจหายไป"],
+  ["เปลี่ยนเทมเพลตหลังกรอกข้อมูลแล้วได้ไหม", "เปลี่ยนได้จากแท็บ “เทมเพลต” โดยไม่ต้องกรอกข้อมูลใหม่ จากนั้นเลือกสีและระยะห่างที่ต้องการในแท็บ “ปรับแต่ง” แล้วตรวจตัวอย่างก่อนดาวน์โหลด"],
+] as const;
+
+const steps = [
+  { title: "เลือกเทมเพลต", detail: "ดูตัวอย่างภาษาไทยหรืออังกฤษ แล้วเลือกแบบที่เหมาะกับงานที่สมัคร", Icon: LayoutGrid },
+  { title: "ใส่ข้อมูลของคุณ", detail: "เล่าประสบการณ์ เพิ่มทักษะ และปรับสีให้เข้ากับสไตล์ของคุณ ดูผลได้ทันทีขณะพิมพ์", Icon: FilePenLine },
+  { title: "ดาวน์โหลด PDF", detail: "ตรวจตัวสะกดและการจัดหน้าครั้งสุดท้าย แล้วดาวน์โหลดไฟล์ A4 พร้อมส่งสมัครงาน", Icon: Download },
+];
+
+function Star({ className }: { className: string }) {
+  return <svg viewBox="0 0 60 66" className={className} aria-hidden="true">
+    <path d="M30 2C33 24 38 29 58 33C38 36 33 42 30 64C27 42 22 36 2 33C22 29 27 24 30 2Z"
+      fill="#FFD14C" stroke="#142245" strokeWidth="3.2" strokeLinejoin="round" />
+  </svg>;
+}
+
+function HeroArt({ measure }: { measure: Measure }) {
+  const page = useMemo(() => layoutResume(example, measure)[0], [measure]);
+  return <div className="hero-art" aria-hidden="true">
+    <div className="hero-dots" />
+    <div className="portrait-back"/>
+    <div className="portrait">
+      <Image src="/hero.webp" width={850} height={1275} priority alt=""/>
+    </div>
+    <div className="hero-paper"><Paper page={page} photo={example.photo} index={0}/></div>
+    <svg className="hero-doodle" viewBox="0 0 147 90" fill="none">
+      <path d="M4 53C23 8 91 5 83 35C77 57 42 58 50 34C61 1 126 15 135 72M116 62Q130 68 136 77Q137 65 144 55"
+        stroke="#203053" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+    <Star className="star-left" /><Star className="star-small" />
+    <svg className="portrait-flash" viewBox="0 0 68 67" fill="none">
+      <path d="M14 7L27 31M37 3L39 25M58 10L50 29" stroke="#275AF5" strokeWidth="6.5" strokeLinecap="round"/>
+    </svg>
+    <div className="approved"><Check strokeWidth={3.5} /></div>
+  </div>;
+}
+
+type Lang = "en" | "th";
+function Showcase({ measure, saved }: { measure: Measure; saved: boolean }) {
+  const [lang, setLang] = useState<Lang>("en");
+  const [selected, setSelected] = useState<Template>("Modern");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const previews = useMemo(() => designs.map(design => {
+    const sample = lang === "th" ? thaiExample : example;
+    const pages = layoutResume({ ...sample, template: design.id, accent: design.accent }, measure);
+    return { ...design, pages, url: `/builder/?template=${design.id}&lang=${lang}` };
+  }), [measure, lang]);
+  const current = previews.find(item => item.id === selected)!;
+  const languages = (["en", "th"] as Lang[]).map(value => <button key={value} type="button"
+    aria-pressed={lang === value} onClick={() => setLang(value)}>{value === "en" ? "English" : "ภาษาไทย"}</button>);
+
+  useEffect(() => {
+    const el = dialog.current;
+    return () => { if (el?.open) el.close(); };
+  }, []);
+
+  return <section id="templates" className="template-section home-section">
+    <div className="home-width">
+      <div className="gallery-head">
+        <div><h2>เลือกเทมเพลตที่ใช่</h2>
+          <p>{saved ? "ลองเปลี่ยนแบบได้โดยเก็บข้อมูลในฉบับร่างของคุณไว้" : "เริ่มจากแบบที่ชอบ แล้วปรับสีและตัวอักษรได้ตามใจ"}</p>
+        </div>
+        <div className="language-switch" role="group" aria-label="ภาษาตัวอย่าง">{languages}</div>
+      </div>
+      <div className="sample-grid">
+        {previews.map(item => <article className={`sample sample-${item.theme}`} key={item.id}>
+          <button className="sample-preview" aria-label={`ดูตัวอย่าง ${item.id}`} onClick={() => {
+            setSelected(item.id);
+            dialog.current?.showModal();
+            dialog.current?.querySelector(".dialog-pages")?.scrollTo(0, 0);
+          }}>
+            <div className="sample-paper"><Paper page={item.pages[0]} photo={example.photo} index={0}/></div>
+            <span className="inspect"><ScanSearch size={18}/>ดูตัวอย่าง</span>
+          </button>
+          <div className="sample-info">
+            <div><h3>{item.id}</h3><p>{item.caption}</p></div>
+            <a href={item.url} className="select-design" aria-label={`ใช้เทมเพลต ${item.id}`}>ใช้แบบนี้</a>
+          </div>
+        </article>)}
+      </div>
+    </div>
+    <dialog className="example-dialog" aria-labelledby="sample-title" ref={dialog}
+      onClick={event => { if (event.target === dialog.current) dialog.current.close(); }}>
+      <div className="dialog-frame">
+        <header><h2 id="sample-title">{current.id}</h2>
+          <div className="language-switch" role="group" aria-label="ภาษาเรซูเม่">{languages}</div>
+          <button className="icon-button" aria-label="ปิดตัวอย่าง" onClick={() => dialog.current?.close()}><X size={21}/></button>
+        </header>
+        <div className="dialog-pages">
+          {current.pages.map((page, i) => <Paper key={i} page={page} index={i} photo={example.photo}/>)}
+        </div>
+        <footer><a className="home-cta" href={current.url}><FilePenLine size={18}/>ใช้เทมเพลตนี้</a></footer>
+      </div>
+    </dialog>
+  </section>;
+}
+
+function NavLinks({ close }: { close?: () => void }) {
+  return <>{navigation.map(([href, label]) => <a key={href} href={href} onClick={close}>{label}</a>)}</>;
+}
+
+export default function LandingPage() {
+  const [saved, setSaved] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [measure, setMeasure] = useState<Measure>(() => estimatedWidth);
+  const navToggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    function refreshDraft() {
+      try { setSaved(!!localStorage.getItem(draftKey)); }
+      catch { setSaved(false); }
+    }
+    refreshDraft();
+    window.addEventListener("pageshow", refreshDraft);
+    window.addEventListener("storage", refreshDraft);
+    const fonts = [400, 600, 700].flatMap(weight => [
+      document.fonts.load(weight + " 16px Inter", "Resume"),
+      document.fonts.load(weight + " 16px 'Noto Sans Thai'", "เรซูเม่"),
+    ]);
+    Promise.allSettled(fonts).then(() => { if (alive) setMeasure(() => browserMeasure()); });
+    return () => {
+      alive = false;
+      window.removeEventListener("pageshow", refreshDraft);
+      window.removeEventListener("storage", refreshDraft);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setMenu(false); navToggle.current?.focus(); }
+    };
+    const dismiss = (e: PointerEvent) => {
+      if (!(e.target as Element).closest(".home-nav")) setMenu(false);
+    };
+    window.addEventListener("keydown", close);
+    window.addEventListener("pointerdown", dismiss);
+    return () => {
+      window.removeEventListener("keydown", close);
+      window.removeEventListener("pointerdown", dismiss);
+    };
+  }, [menu]);
+
+  const start = saved ? "แก้ไขเรซูเม่ต่อ" : "สร้างเรซูเม่ฟรี";
+  return <div className="home">
+    <header className="home-nav">
+      <div className="home-width nav-inner">
+        <Logo />
+        <nav aria-label="เมนูหลัก" id="landing-nav" className={menu ? "open" : ""}>
+          <NavLinks close={() => setMenu(false)}/>
+        </nav>
+        <div className="nav-actions">
+          <Link href="/builder/" className="home-cta header-cta">{saved ? "เรซูเม่ของฉัน" : "เริ่มสร้างเรซูเม่"}</Link>
+          <button ref={navToggle} aria-label={menu ? "ปิดเมนู" : "เปิดเมนู"} aria-controls="landing-nav" aria-expanded={menu}
+            onClick={() => setMenu(!menu)} className="nav-toggle">{menu ? <X/> : <Menu/>}</button>
+        </div>
+      </div>
+    </header>
+    <main className="home-main">
+      <section className="intro">
+        <div className="home-width intro-inner">
+          <div className="intro-copy">
+            <h1>สร้างเรซูเม่<br/><span>ในแบบของคุณ
+              <svg className="marker" viewBox="0 0 390 24" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M4 18Q162 -1 384 10M37 21Q202 7 362 14" stroke="#FFD24E" strokeLinecap="round" strokeWidth="7" fill="none"/>
+              </svg>
+            </span></h1>
+            <p>เลือกเทมเพลต กรอกข้อมูล แล้วดาวน์โหลด PDF <br className="desktop-break"/>พร้อมสมัครงานได้ทันที ทั้งภาษาไทยและอังกฤษ</p>
+            <div className="hero-actions">
+              <Link href="/builder/" className="home-cta"><FilePenLine size={21}/>{start}</Link>
+              <a href="#templates" className="home-cta ghost"><LayoutGrid size={20}/>ดูเทมเพลต</a>
+            </div>
+            <div className="assurances">
+              <span><Check size={17}/>ไม่ต้องสมัครสมาชิก</span>
+              <span><Check size={17}/>ไม่มีลายน้ำ</span>
+            </div>
+          </div>
+          <HeroArt measure={measure}/>
+        </div>
+      </section>
+
+      <Showcase measure={measure} saved={saved}/>
+
+      <section className="home-section how-section" id="how-it-works">
+        <div className="home-width">
+          <h2>ทำเรซูเม่ได้ใน 3 ขั้นตอน</h2>
+          <ol className="steps">
+            {steps.map(({ title, detail, Icon }) => <li key={title}>
+              <div className="step-art"><Icon size={30}/></div>
+              <h3>{title}</h3><p>{detail}</p>
+            </li>)}
+          </ol>
+          <Link href="/builder/" className="home-cta"><FilePenLine size={19}/>{start}</Link>
+        </div>
+      </section>
+
+      <section id="faq" className="home-section faq-section">
+        <div className="home-width faq-inner">
+          <h2>คำถามที่พบบ่อย</h2>
+          <div className="faq-list">
+            {questions.map(([question, answer]) => <details key={question}>
+              <summary>{question}<Plus size={21}/><Minus size={21}/></summary><p>{answer}</p>
+            </details>)}
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer className="home-footer">
+      <div className="home-width">
+        <Logo />
+        <nav aria-label="เมนูท้ายหน้า"><NavLinks/></nav>
+        <small>&copy; 2026 Chaokuay Me Code</small>
+      </div>
+    </footer>
+  </div>;
+}
