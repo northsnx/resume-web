@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import {
-  ArrowDown, ArrowUp, Award, BadgeCheck, BookOpenCheck, BriefcaseBusiness, Check, ChevronDown,
+  ArrowDown, ArrowUp, ArrowUpDown, Award, BadgeCheck, BookOpenCheck, BriefcaseBusiness, Check, ChevronDown,
   Ellipsis, Eye, EyeOff, FilePlus2, FolderKanban, GraduationCap, GripVertical, HeartHandshake,
   Languages, Plus, Trash2, Trophy, type LucideIcon,
 } from "lucide-react";
@@ -97,6 +97,51 @@ function reordered(items: Sections, from: number, to: number) {
   return next;
 }
 
+function OrderSections({ sections, selected, save, close }: {
+  sections: Sections; selected: string; save: (ordered: Sections, moved: string) => void; close: () => void;
+}) {
+  const [ordered, setOrdered] = useState(sections);
+  const [active, setActive] = useState(selected);
+  const currentRow = useRef<HTMLLIElement>(null);
+  const position = ordered.findIndex(item => item.id === active);
+
+  useEffect(() => {
+    currentRow.current?.scrollIntoView({ block: "nearest" });
+  }, [active, position]);
+
+  function move(index: number, direction: -1 | 1) {
+    setActive(ordered[index].id);
+    setOrdered(reordered(ordered, index, index + direction));
+  }
+
+  return <ToolDialog title="จัดลำดับหัวข้อ" className="order-dialog" close={close}>
+    <p className="order-hint">แตะลูกศรเพื่อย้ายหัวข้อขึ้นหรือลง</p>
+    <ol className="order-list">
+      {ordered.map((item, index) => {
+        const current = item.id === active;
+        const name = label(item);
+        return <li key={item.id} className={current ? "current" : ""} ref={current ? currentRow : null}>
+          <span className="order-number" aria-hidden>{index + 1}</span>
+          <span className="order-label">{name}{item.hidden && <EyeOff size={14} aria-label="ซ่อนอยู่"/>}</span>
+          <button aria-label={"เลื่อน " + name + " ขึ้น"} disabled={index === 0}
+            onClick={() => move(index, -1)}><ArrowUp size={19}/></button>
+          <button aria-label={"เลื่อน " + name + " ลง"} disabled={index === ordered.length - 1}
+            onClick={() => move(index, 1)}><ArrowDown size={19}/></button>
+        </li>;
+      })}
+    </ol>
+    <span className="order-status" role="status">{position >= 0 &&
+      `${label(ordered[position])} อยู่ลำดับที่ ${position + 1} จาก ${ordered.length}`}</span>
+    <footer>
+      <button className="secondary" onClick={close}>ยกเลิก</button>
+      <button className="primary" onClick={() => {
+        if (ordered.every((item, i) => item.id === sections[i].id)) close();
+        else save(ordered, active);
+      }}><Check size={17}/>บันทึกลำดับ</button>
+    </footer>
+  </ToolDialog>;
+}
+
 type Drag = { id: number; from: number; y: number; start: number; frame: number };
 
 export default function SectionList({ data, change, children }: {
@@ -105,24 +150,26 @@ export default function SectionList({ data, change, children }: {
   const { sections } = data;
   const [opened, setOpened] = useState<string[]>([]);
   const [dialog, setDialog] = useState<string | null>(null);
+  const [orderFor, setOrderFor] = useState<string | null>(null);
   const [target, setTarget] = useState<{ from: number; to: number } | null>(null);
   const drag = useRef<Drag | null>(null);
   const headers = useRef(new Map<string, HTMLDivElement>());
-  const lastAdded = useRef("");
+  const reveal = useRef<{ id: string; block: ScrollLogicalPosition } | null>(null);
   const editing = sections.find(item => item.id === dialog);
   const close = () => setDialog(null);
 
   useEffect(() => {
-    if (!lastAdded.current) return;
-    headers.current.get(lastAdded.current)?.scrollIntoView({ block: "start" });
-    lastAdded.current = "";
+    if (!reveal.current) return;
+    const { id, block } = reveal.current;
+    headers.current.get(id)?.scrollIntoView({ block });
+    reveal.current = null;
   }, [sections]);
   useEffect(() => () => { if (drag.current) cancelAnimationFrame(drag.current.frame); }, []);
 
   function add(kind: ExtraKind, title: string) {
     const id = newId();
     change({ sections: [...sections, { kind, id, title, hidden: false, entries: [newEntry()] }] });
-    lastAdded.current = id;
+    reveal.current = { id, block: "start" };
     setOpened(prev => [...prev, id]);
     close();
   }
@@ -186,6 +233,8 @@ export default function SectionList({ data, change, children }: {
             <ChevronDown size={19} className={open ? "up" : ""}/>
           </button></h2>
           <div className="block-actions">
+            <button className="icon-button order-trigger" aria-label={"จัดลำดับหัวข้อ " + label(item)}
+              aria-haspopup="dialog" onClick={() => setOrderFor(id)}><ArrowUpDown size={18}/></button>
             <button className="icon-button grip" aria-label={"ย้ายหัวข้อ " + label(item)} title="ลากเพื่อเรียงหัวข้อ หรือใช้ปุ่มลูกศรขึ้นลง"
               onPointerDown={e => startDrag(e, index)} onPointerMove={e => { if (drag.current?.id === e.pointerId) drag.current.y = e.clientY; }}
               onPointerUp={finish} onLostPointerCapture={() => finish()}
@@ -207,7 +256,18 @@ export default function SectionList({ data, change, children }: {
         </div>}
       </section>;
     })}
-    <button className="add-entry new-section" onClick={() => setDialog("add")}><Plus size={18}/>เพิ่มหัวข้อ</button>
+    <div className="section-tools">
+      <button className="add-entry new-section" onClick={() => setDialog("add")}><Plus size={18}/>เพิ่มหัวข้อ</button>
+      <button className="secondary order-trigger" aria-haspopup="dialog" onClick={() => setOrderFor("")}>
+        <ArrowUpDown size={17}/>จัดลำดับหัวข้อ
+      </button>
+    </div>
+    {orderFor !== null && <OrderSections sections={sections} selected={orderFor} close={() => setOrderFor(null)}
+      save={(ordered, moved) => {
+        reveal.current = { id: moved, block: "nearest" };
+        change({ sections: ordered });
+        setOrderFor(null);
+      }}/>}
     {dialog === "add" && <AddSection sections={sections} close={close} add={add}/>}
     {editing && <EditSection item={editing} index={sections.indexOf(editing)} count={sections.length} close={close}
       save={(replacement, position) => {

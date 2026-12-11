@@ -5,7 +5,7 @@ import "./editor-tools.css";
 import EditorSplit from "./EditorSplit";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Check, CloudCheck, CloudOff, Download, Eye, FilePenLine, LayoutTemplate, LoaderCircle, Maximize,
+  ArrowLeft, Check, CloudCheck, CloudOff, Download, Eye, FilePenLine, LayoutTemplate, LoaderCircle, Maximize,
   Minus, Pencil, Plus, Redo2, SlidersHorizontal, Undo2, X,
 } from "lucide-react";
 import { Content, Settings, Templates } from "./Editor";
@@ -185,7 +185,7 @@ export default function Builder() {
           <button className="icon-button" onClick={() => travel(false)} disabled={!canRedo} title="ทำซ้ำ (Ctrl+Y)" aria-label="ทำซ้ำ"><Redo2 size={20}/></button>
         </div>
         <button className="secondary preview-toggle" onClick={togglePreview} aria-label={preview ? "กลับไปแก้ไข" : "ดูตัวอย่าง"}>
-          {preview ? <X size={18}/> : <Eye size={19}/>}<span>{preview ? "กลับไปแก้ไข" : "ดูตัวอย่าง"}</span>
+          {preview ? <ArrowLeft size={19}/> : <Eye size={19}/>}<span>{preview ? "กลับไปแก้ไข" : "ดูตัวอย่าง"}</span>
         </button>
         <button className="primary" onClick={download} disabled={busy || blank} aria-label="ดาวน์โหลด PDF"
           title={blank ? "กรอกข้อมูลก่อนดาวน์โหลด PDF" : undefined}>

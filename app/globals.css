@@ -290,28 +290,49 @@ dialog > div { display: flex; justify-content: flex-end; gap: 12px; }
   .primary, .secondary { padding: 0 13px; }
 }
 @media (max-width: 800px) {
-  :root { --header: 64px; --canvas-pad: 18px; --side-padding: clamp(18px, 5vw, 36px); }
+  :root { --header: 60px; --canvas-pad: 18px; --side-padding: clamp(18px, 5vw, 36px); }
   .studio:not(.preview-mode) .preview { display: none; }
   .studio main { display: flex; justify-content: center; }
   .editor { width: 100%; border: 0; }
   .content-tab, .settings-tab { max-width: 620px; margin: auto; }
   .tabs { justify-content: center; gap: 0; }
-  .tabs button { height: 55px; max-width: 210px; font-size: .94rem; }
+  .tabs button { height: 50px; max-width: 210px; font-size: .86rem; }
   .tabs button svg { width: 17px; }
-  .section-button { min-height: 68px; font-size: 1.1rem; }
-  .section-icon { width: 33px; height: 33px; }
+  .section-button { min-height: 62px; font-size: .965rem; gap: 9px; }
+  .section-icon { width: 31px; height: 31px; border-radius: 9px; }
+  .section-icon svg { width: 18px; height: 18px; }
+  .section-body { padding-bottom: 20px; }
+  .section-button .count { font-size: .75rem; line-height: 20px; min-width: 20px; }
+  .label-row, .upload, .text-button, .add-entry, .reset-actions .secondary, .choice-row button { font-size: .83rem; }
+  .hint, .error, .privacy, .counter { font-size: .77rem; }
+  .entry-head { margin: -5px -5px 8px 0; }
+  .entry-head strong, .template-grid button, .setting h3 { font-size: .875rem; }
+  .entry-head .icon-button { width: 44px; height: 44px; }
+  .settings-tab { padding-top: 20px; }
+  .settings-tab h2 { font-size: 1rem; margin-bottom: 16px; }
+  .setting { padding: 17px 0; }
   .brand { font-size: 0; gap: 0; }
   .brand img { width: 30px; }
   .brand-divider { display: none; }
   .form-grid { gap: 16px; }
   .input-box > svg { display: block; }
-  .input-box input, .input-box textarea { font-size: 1rem; }
+  /* Keep focused controls at 16px to avoid iOS focus zoom. */
+  .input-box input, .input-box textarea, .rename input { font-size: 1rem; }
+  .input-box :is(input, textarea)::placeholder { font-size: .875rem; }
   .app-header { gap: 12px; }
-  .preview-inner { height: 65px; }
+  .preview-inner { height: 58px; }
   .history { margin: 0; }
   .save-status:not(.error) { display: none; }
   .preview-toggle { padding: 0 11px; }
-  .header-tools .primary, .header-tools .secondary { min-height: 38px; }
+  .header-tools .primary, .header-tools .secondary { min-height: 42px; }
+  .preview-mode .app-header :is(.brand, .doc-name, .rename) { display: none; }
+  .preview-mode .header-tools { width: 100%; }
+  .preview-mode .header-tools .preview-toggle {
+    order: -1; margin-right: auto; width: auto; min-height: 44px; padding: 0 9px 0 2px;
+    color: var(--blue-deep); border-color: transparent; gap: 6px; font-size: .89rem;
+  }
+  .preview-mode .preview-toggle span { display: inline; }
+  .preview-mode .header-tools .history .icon-button { width: 40px; height: 44px; }
   .history .icon-button { width: 32px; }
   .history svg { width: 18px; }
   .rename { flex: 1; }
@@ -319,25 +340,25 @@ dialog > div { display: flex; justify-content: flex-end; gap: 12px; }
 }
 @media (max-width: 600px) {
   .app-header { padding: 0 14px; gap: 10px; }
-  .doc-name { font-size: .9rem; gap: 5px; }
+  .doc-name { font-size: .84rem; gap: 5px; }
   .doc-name svg { width: 13px; }
   .preview-toggle span, .download-text { display: none; }
   .short-text { display: inline; }
   .header-tools { gap: 6px; }
   .history .icon-button { width: 30px; }
   .header-tools .primary { gap: 5px; font-size: .85rem; padding: 0 11px; }
-  .header-tools .secondary { width: 38px; padding: 0; }
+  .header-tools .secondary { width: 42px; padding: 0; }
   .primary svg { width: 16px; }
-  .photo-row { gap: 18px; margin-bottom: 19px; }
+  .photo-row { gap: 15px; margin-bottom: 16px; }
   .avatar { width: 74px; height: 74px; }
   .avatar > span { height: 25px; width: 25px; }
-  .form-grid { gap: 15px 12px; }
-  .field { gap: 6px; }
+  .form-grid { gap: 13px 12px; }
+  .field { gap: 5px; }
   .form-grid > .field:nth-child(n+3) { grid-column: 1 / -1; }
   .entry { padding: 12px; }
   .input-box { padding: 0 12px; gap: 9px; }
   .swatches { gap: 9px; }
-  .zoom .percentage { font-size: .875rem; min-width: 48px; }
+  .zoom .percentage { font-size: .8125rem; min-width: 48px; }
   .fit, .zoom { height: 42px; }
   .zoom button, .fit { width: 42px; }
   .settings-tab .swatches { gap: 15px; }
@@ -347,7 +368,8 @@ dialog > div { display: flex; justify-content: flex-end; gap: 12px; }
 @media (max-width: 375px) {
   .studio .brand img { width: 22px; }
   .studio .header-tools { gap: 4px; }
-  .studio .history .icon-button { width: 25px; }
+  .studio .history .icon-button { width: 30px; }
+  .preview-mode .header-tools .history .icon-button { width: 35px; }
   .app-header { padding: 0 10px; }
   .tabs button { font-size: .86rem; gap: 5px; }
   .avatar { width: 64px; height: 64px; }
