@@ -1,4 +1,4 @@
-import { contentLists, headings, type Entry, type Resume } from "./resume";
+import { contentLists, entriesFor, hasEntry, headings, webUrl, type Entry, type PhotoShape, type Resume } from "./resume";
 
 export const WIDTH = 794;
 export const HEIGHT = 1123;
@@ -6,10 +6,10 @@ export type Weight = 400 | 600 | 700;
 export type Face = "Inter" | "Thai";
 export type Measure = (value: string, size: number, weight: Weight) => number;
 export type Shape =
-  | { kind: "text"; x: number; y: number; value: string; size: number; weight: Weight; color: string; spacing: number; face: Face }
+  | { kind: "text"; x: number; y: number; value: string; size: number; weight: Weight; color: string; spacing: number; face: Face; href?: string; width: number }
   | { kind: "line"; x: number; y: number; endX: number; endY: number; width: number; color: string }
   | { kind: "circle"; x: number; y: number; r: number; color: string }
-  | { kind: "photo"; x: number; y: number; size: number }
+  | { kind: "photo"; shape: PhotoShape; x: number; y: number; size: number }
   | { kind: "path"; d: string; color: string; x: number; y: number; scale: number; stroke: boolean };
 
 const icons = {
@@ -59,12 +59,13 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
     page.push({ kind: "circle", x, y, r, color });
   }
   function text(value: string, x: number, baseline: number, fontSize = size, weight: Weight = 400,
-    color = body, tracking = 0) {
+    color = body, tracking = 0, href?: string) {
     for (const part of value.match(runPattern) ?? []) {
       const face = thai.test(part) ? "Thai" : "Inter";
+      const width = measure(part, fontSize, weight) + tracking * part.length;
       page.push({ kind: "text", x, y: baseline, value: part, size: fontSize, weight,
-        color, spacing: tracking, face });
-      x += measure(part, fontSize, weight) + tracking * part.length;
+        color, spacing: tracking, face, width, href });
+      x += width;
     }
     return x;
   }
@@ -109,7 +110,7 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
   const portrait = classic ? 108 : 136;
   const nameX = photo && !classic ? margin + portrait + 30 : margin;
   const nameWidth = right - nameX - (modern ? 57 : 0);
-  if (photo) page.push({ kind: "photo", x: classic ? (WIDTH - portrait) / 2 : margin, y: 50, size: portrait });
+  if (photo) page.push({ kind: "photo", shape: data.photoShape, x: classic ? (WIDTH - portrait) / 2 : margin, y: 50, size: portrait });
   y = classic && photo ? 179 : 49;
   const top = y;
   const name = [data.firstName.trim(), data.lastName.trim()].filter(Boolean).join(" ");
@@ -128,22 +129,31 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
       y += 29;
     }
   }
-  const contacts = (["email", "phone", "location", "website"] as const).filter(key => data[key].trim());
+  const contacts = (["email", "phone", "location", "website"] as const)
+    .filter(key => data[key].trim()).map(key => ({
+      icon: key, text: data[key].trim(), href: key === "website" ? webUrl(data[key]) : undefined,
+    }));
+  for (const link of data.links) {
+    const url = link.url.trim();
+    if (!url) continue;
+    const name = link.label.trim();
+    contacts.push({ icon: "website", text: name ? name + " · " + url.replace(/^https?:\/\//i, "") : url, href: webUrl(url) });
+  }
   if (contacts.length) y += 10;
   const contactSize = 14.3;
   const start = classic ? margin + 58 : nameX;
   const available = right - start - (classic ? 58 : 0);
   const colWidth = available * 0.54;
   for (let i = 0; i < contacts.length; i += 2) {
-    const cells = contacts.slice(i, i + 2).map((key, index) => ({
-      key, x: start + (index ? colWidth : 0),
-      lines: wrap(data[key], (index ? available - colWidth : colWidth) - 29, contactSize),
+    const cells = contacts.slice(i, i + 2).map((contact, index) => ({
+      ...contact, x: start + (index ? colWidth : 0),
+      lines: wrap(contact.text, (index ? available - colWidth : colWidth) - 29, contactSize),
     }));
     const height = Math.max(...cells.map(c => c.lines.length)) * 20 + 5;
     ensure(height);
     for (const cell of cells) {
-      page.push({ kind: "path", d: icons[cell.key], color: accent, x: cell.x, y: y + 1, scale: 0.69, stroke: true });
-      cell.lines.forEach((row, j) => text(row, cell.x + 24, y + 14 + 20 * j, contactSize, 400, body));
+      page.push({ kind: "path", d: icons[cell.icon], color: accent, x: cell.x, y: y + 1, scale: 0.69, stroke: true });
+      cell.lines.forEach((row, j) => text(row, cell.x + 24, y + 14 + 20 * j, contactSize, 400, body, 0, cell.href));
     }
     y += height;
   }
@@ -153,16 +163,19 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
 
   function heading(title: string, minRows: number) {
     const gap = 32 * spacing;
-    if (!ensure(gap + 44 + minRows)) y += gap;
     const english = data.headingLang === "en";
     const name = english ? title.toUpperCase() : title;
-    const tracking = english ? 1.6 : 0;
-    const w = measure(name, 17.5, 700) + tracking * name.length;
-    const left = classic ? (WIDTH - w) / 2 : margin;
-    if (classic) line(margin, y + 11, left - 17, y + 11, rule);
-    const end = text(name, left, y + 17, 17.5, 700, accent, tracking);
-    line(end + 17, y + 10.5, right, y + 10.5, modern ? tint(accent, 0.32) : rule);
-    y += 38;
+    const tracking = english && !thai.test(name) ? 1.6 : 0;
+    const rows = wrap(name, inner - 45, 17.5 + tracking * 2, 700);
+    if (!ensure(gap + 44 + (rows.length - 1) * 25 + minRows)) y += gap;
+    for (const [i, row] of rows.entries()) {
+      const w = measure(row, 17.5, 700) + tracking * row.length;
+      const left = classic ? (WIDTH - w) / 2 : margin;
+      if (classic && left > margin + 17) line(margin, y + 11, left - 17, y + 11, rule);
+      const end = text(row, left, y + 17, 17.5, 700, accent, tracking);
+      if (end + 17 < right) line(end + 17, y + 10.5, right, y + 10.5, modern ? tint(accent, 0.32) : rule);
+      y += i === rows.length - 1 ? 38 : 25;
+    }
   }
   function paragraph(value: string, x = margin, bullet = false) {
     for (const [index, row] of wrap(value, right - x).entries()) {
@@ -178,20 +191,22 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
   }
 
   function section(entries: Entry[], title: string) {
-    const rows = entries.filter(row => [row.title, row.organization, row.period, row.detail].some(s => s.trim()));
+    const rows = entries.filter(hasEntry);
     if (!rows.length) return;
-    heading(title, lineHeight * 3.4);
     const x = margin + (modern ? 26 : 0);
     let lastMarker = 0, lastPage = -1;
     for (const [index, item] of rows.entries()) {
       if (index) y += 19 * spacing;
       const dateWidth = Math.min(225, measure(item.period, 14.4, 400));
       const roleSize = 18.8 * scale;
-      const role = wrap(item.title, right - x - dateWidth - 19, roleSize, 700);
-      const dates = wrap(item.period, 225, 14.4);
+      const role = item.title.trim() ? wrap(item.title, right - x - dateWidth - 19, roleSize, 700) : [];
+      const dates = item.period.trim() ? wrap(item.period, 225, 14.4) : [];
       const lines = Math.max(role.length, dates.length);
       const titleHeight = lines * (roleSize * 1.38);
-      ensure(titleHeight + (item.organization ? lineHeight : 0) + (item.detail ? lineHeight : 0));
+      const firstLines = titleHeight + (item.organization.trim() ? lineHeight : 0)
+        + (item.detail.trim() || item.url?.trim() ? lineHeight : 0);
+      if (index === 0) heading(title, firstLines);
+      else ensure(firstLines);
       if (modern) {
         const mid = y + roleSize * 0.52;
         if (lastPage === pages.length) {
@@ -211,19 +226,33 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
           y += lineHeight;
         }
       }
+      if (item.url?.trim()) {
+        const href = webUrl(item.url);
+        for (const row of wrap(item.url.trim(), right - x, 14.4)) {
+          ensure(lineHeight);
+          text(row, x, y + 14, 14.4, 400, accent, 0, href);
+          y += lineHeight;
+        }
+      }
       for (const bullet of item.detail.split("\n").map(v => v.trim()).filter(Boolean)) {
         y += 2 * spacing;
-        paragraph(bullet.replace(/^[•*-]\s*/, ""), x + 18, true);
+        const list = !!(lines || item.organization || item.url);
+        paragraph(bullet.replace(/^[•*-]\s*/, ""), list ? x + 18 : x, list);
       }
     }
   }
-  section(data.work, label.work);
-  section(data.education, label.education);
-  for (const key of ["skills", "languages"] as const) {
-    const values = contentLists(data[key]);
-    if (!values.length) continue;
-    heading(label[key], lineHeight);
-    paragraph(values.join("   •   "));
+  for (const block of data.sections) {
+    if (block.hidden) continue;
+    const key = block.kind;
+    const title = block.title.trim() || label[key];
+    if (key === "skills" || key === "languages") {
+      const values = contentLists(data[key]);
+      if (!values.length) continue;
+      heading(title, lineHeight);
+      paragraph(values.join("   •   "));
+    } else {
+      section(entriesFor(data, block), title);
+    }
   }
   return pages;
 }

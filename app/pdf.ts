@@ -36,6 +36,7 @@ export async function createPdf(data: Resume, pages: Shape[][]) {
         case "text":
           pdf.font(files[s.face + s.weight]).fontSize(s.size).fillColor(s.color)
             .text(s.value, s.x, s.y, { lineBreak: false, baseline: "alphabetic", characterSpacing: s.spacing });
+          if (s.href) pdf.link(s.x, s.y - s.size, s.width, s.size * 1.25, s.href);
           break;
         case "line":
           pdf.moveTo(s.x, s.y).lineTo(s.endX, s.endY).lineWidth(s.width).stroke(s.color);
@@ -52,7 +53,8 @@ export async function createPdf(data: Resume, pages: Shape[][]) {
         case "photo":
           if (photo) {
             const radius = s.size / 2;
-            pdf.save().circle(s.x + radius, s.y + radius, radius).clip();
+            pdf.save();
+            if (s.shape === "circle") pdf.circle(s.x + radius, s.y + radius, radius).clip();
             pdf.image(photo, s.x, s.y, { width: s.size, height: s.size });
             pdf.restore();
           }

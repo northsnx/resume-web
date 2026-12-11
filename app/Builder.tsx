@@ -1,12 +1,14 @@
 "use client";
 
 import Logo from "./Logo";
+import "./editor-tools.css";
+import EditorSplit from "./EditorSplit";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check, CloudCheck, CloudOff, Download, Eye, FilePenLine, LayoutTemplate, LoaderCircle, Maximize,
   Minus, Pencil, Plus, Redo2, SlidersHorizontal, Undo2, X,
 } from "lucide-react";
-import { Content, Settings, Swatches, Templates } from "./Editor";
+import { Content, Settings, Templates } from "./Editor";
 import { browserMeasure, estimatedWidth, layoutResume, WIDTH, type Measure } from "./document";
 import { draftKey, emptyResume, example, hasContent, type Resume } from "./resume";
 import Paper from "./Paper";
@@ -95,7 +97,7 @@ export default function Builder() {
   const editor = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const currentZoom = zoom ?? fit;
-  const blank = !hasContent(data);
+  const blank = !hasContent(data, true);
   const pages = useMemo(() => layoutResume(data, measure), [data, measure]);
 
   useEffect(() => {
@@ -113,6 +115,7 @@ export default function Builder() {
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape" && preview) { setPreview(false); setZoom(null); }
       if (!(e.ctrlKey || e.metaKey) || e.altKey || reset || renaming || e.isComposing) return;
       const key = e.key.toLowerCase();
@@ -191,8 +194,8 @@ export default function Builder() {
         </button>
       </div>
     </header>
-    <main>
-      <div className="editor">
+    <EditorSplit collapsed={preview} onToggle={togglePreview}>
+      <div className="editor" id="resume-editor">
         <nav className="tabs" aria-label="แก้ไขเรซูเม่">
           {tabs.map(([id, label, Icon]) => <button key={id} aria-pressed={id === tab} onClick={() => {
             setTab(id); editor.current?.scrollTo({ top: 0 });
@@ -209,7 +212,6 @@ export default function Builder() {
       <section className="preview" aria-label="ตัวอย่างเรซูเม่">
         <div className="preview-bar">
           <div className="preview-inner">
-            <Swatches data={data} change={change}/>
             <div className="zoom-tools">
               <div className="zoom">
                 <button aria-label="ซูมออก" title="ซูมออก" disabled={currentZoom <= 25} onClick={() => setZoom(Math.max(25, currentZoom - 10))}><Minus size={16}/></button>
@@ -227,7 +229,7 @@ export default function Builder() {
         <div className="viewport" ref={viewport}>
           <div className="sheets" style={{ width: WIDTH * currentZoom / 100 }}>
             {pages.map((page, index) => <div key={index} className="sheet">
-              <Paper page={page} photo={data.photo} index={index}/>
+              <Paper page={page} photo={data.photo} index={index} interactive/>
               {blank && <div className="empty-preview">
                 <FilePenLine size={30} strokeWidth={1.6}/>
                 <p>ข้อมูลที่กรอกจะแสดงที่นี่</p>
@@ -237,7 +239,7 @@ export default function Builder() {
           </div>
         </div>
       </section>
-    </main>
+    </EditorSplit>
     {error && <div className="toast" role="alert">{error}
       <button onClick={() => window.print()}>พิมพ์</button><button aria-label="ปิด" onClick={() => setError("")}><X size={17}/></button>
     </div>}

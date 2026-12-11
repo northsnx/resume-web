@@ -1,4 +1,60 @@
-export type Entry = { id: string; title: string; organization: string; period: string; detail: string };
+export type Entry = { id: string; title: string; organization: string; period: string; detail: string; url?: string };
+export type ProfileLink = { id: string; label: string; url: string };
+export type PhotoShape = "circle" | "square";
+export type Crop = { zoom: number; x: number; y: number };
+export const centerCrop: Crop = { zoom: 1, x: 0.5, y: 0.5 };
+
+export const coreKinds = ["work", "education", "skills", "languages"] as const;
+export const extraKinds = ["projects", "certifications", "awards", "volunteering", "courses", "custom"] as const;
+export type ExtraKind = typeof extraKinds[number];
+export type SectionKind = typeof coreKinds[number] | ExtraKind;
+export type ResumeSection = {
+  id: string; kind: SectionKind; title: string; hidden: boolean; entries: Entry[];
+};
+
+export function isExtra(kind: SectionKind): kind is ExtraKind {
+  return extraKinds.some(value => value === kind);
+}
+
+export const headings = {
+  en: {
+    summary: "Profile", work: "Work Experience", education: "Education", skills: "Skills", languages: "Languages",
+    projects: "Projects", certifications: "Certifications", awards: "Honors & Awards",
+    volunteering: "Activities & Volunteering", courses: "Courses & Training", custom: "Additional Information",
+  },
+  th: {
+    summary: "เกี่ยวกับฉัน", work: "ประสบการณ์ทำงาน", education: "การศึกษา", skills: "ทักษะ", languages: "ภาษา",
+    projects: "โปรเจกต์", certifications: "ใบรับรอง", awards: "รางวัลและความสำเร็จ",
+    volunteering: "กิจกรรมและจิตอาสา", courses: "หลักสูตรและการอบรม", custom: "กำหนดหัวข้อเอง",
+  },
+};
+
+export function newId() {
+  // A phone opening a development server over LAN HTTP has no randomUUID.
+  return crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join("-");
+}
+
+export function newEntry(): Entry {
+  return { id: newId(), title: "", organization: "", period: "", detail: "" };
+}
+
+export function entriesFor(data: Resume, section: ResumeSection) {
+  return section.kind === "work" || section.kind === "education" ? data[section.kind] : section.entries;
+}
+
+export function hasEntry(row: Entry) {
+  return [row.title, row.organization, row.period, row.detail, row.url].some(value => value?.trim());
+}
+
+export function webUrl(text: string) {
+  const value = text.trim();
+  if (!value || /\s/.test(value)) return;
+  try {
+    const url = new URL(/^[a-z][\w+.-]*:/i.test(value) ? value : "https://" + value);
+    if (["http:", "https:"].includes(url.protocol) && url.hostname && !url.username && !url.password) return url.href;
+  } catch { /* An incomplete link stays plain text while typing. */ }
+}
+
 export type Template = "Modern" | "Classic" | "Minimal";
 export type Resume = {
   title: string;
@@ -6,6 +62,11 @@ export type Resume = {
   lastName: string;
   role: string;
   photo: string;
+  photoSource: string;
+  photoShape: PhotoShape;
+  crop: Crop;
+  links: ProfileLink[];
+  sections: ResumeSection[];
   email: string;
   phone: string;
   location: string;
@@ -30,6 +91,8 @@ export const colors = [
 
 export const emptyResume: Resume = {
   title: "เรซูเม่ของฉัน", firstName: "", lastName: "", role: "", photo: "",
+  photoSource: "", photoShape: "circle", crop: centerCrop, links: [],
+  sections: coreKinds.map(kind => ({ id: kind, kind, title: "", hidden: false, entries: [] })),
   email: "", phone: "", location: "", website: "", summary: "", work: [], education: [],
   skills: "", languages: "", template: "Modern", accent: colors[0][1], scale: 1, spacing: 1, headingLang: "en",
 };
@@ -62,11 +125,6 @@ export const example: Resume = {
   languages: "Thai (Native), English (Professional)",
 };
 
-export const headings = {
-  en: { summary: "Profile", work: "Work Experience", education: "Education", skills: "Skills", languages: "Languages" },
-  th: { summary: "เกี่ยวกับฉัน", work: "ประสบการณ์ทำงาน", education: "การศึกษา", skills: "ทักษะ", languages: "ภาษา" },
-};
-
 export const fontFiles = {
   Inter: ["Inter_400Regular.ttf", "Inter_600SemiBold.ttf", "Inter_700Bold.ttf"],
   Thai: ["NotoSansThai_400Regular.ttf", "NotoSansThai_600SemiBold.ttf", "NotoSansThai_700Bold.ttf"],
@@ -79,39 +137,50 @@ export function contentLists(value: string) {
 // Keep the original key so a brand change never hides an existing draft.
 export const draftKey = "resumate.v1";
 
+function validEntries(value: unknown) {
+  return Array.isArray(value) && value.every(row => row && typeof row === "object"
+    && ["id", "title", "organization", "period", "detail"].every(key => typeof row[key] === "string")
+    && (row.url === undefined || typeof row.url === "string"));
+}
+
+function validSections(sections: ResumeSection[]) {
+  return Array.isArray(sections) && sections.every(s => s && typeof s.id === "string"
+    && [...coreKinds, ...extraKinds].includes(s.kind) && typeof s.title === "string"
+    && typeof s.hidden === "boolean" && validEntries(s.entries))
+    && new Set(sections.map(s => s.id)).size === sections.length
+    && coreKinds.every(kind => sections.filter(s => s.kind === kind).length === 1);
+}
+
 export function readDraft(): Resume {
   const raw = localStorage.getItem(draftKey);
   if (!raw) return emptyResume;
-  const item = JSON.parse(raw);
-  if (!item || Object.keys(emptyResume).some(key => typeof item[key] !== typeof emptyResume[key as keyof Resume])
-    || ![item.work, item.education].every(entries => Array.isArray(entries)
-      && entries.every(row => ["id", "title", "organization", "period", "detail"].every(key => typeof row?.[key] === "string")))
+  const saved = JSON.parse(raw);
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("Invalid resume data");
+  // Older drafts predate optional sections, extra profile links and editable crops.
+  const item: Resume = { ...emptyResume, ...saved };
+  if (Object.keys(emptyResume).some(key => typeof item[key as keyof Resume] !== typeof emptyResume[key as keyof Resume])
+    || !validEntries(item.work) || !validEntries(item.education) || !validSections(item.sections)
+    || !Array.isArray(item.links) || !item.links.every(link => link && typeof link.id === "string"
+      && typeof link.label === "string" && typeof link.url === "string")
     || !["Modern", "Classic", "Minimal"].includes(item.template) || !["en", "th"].includes(item.headingLang)
     || !/^#[a-f0-9]{6}$/i.test(item.accent) || item.scale < 0.8 || item.scale > 1.3 || item.spacing < 0.6 || item.spacing > 1.5
-    || (item.photo && item.photo !== example.photo && !item.photo.startsWith("data:image/jpeg;base64,"))) {
+    || !["circle", "square"].includes(item.photoShape) || !item.crop
+    || ![item.crop.x, item.crop.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)
+    || !Number.isFinite(item.crop.zoom) || item.crop.zoom < 1 || item.crop.zoom > 4
+    || [item.photo, item.photoSource].some(src => src && src !== example.photo && !src.startsWith("data:image/jpeg;base64,"))) {
     throw new Error("Invalid resume data");
   }
   return item;
 }
 
-export function hasContent(data: Resume) {
+export function hasContent(data: Resume, visibleOnly = false) {
   return [data.firstName, data.lastName, data.role, data.email, data.phone, data.location,
-    data.website, data.summary, data.skills, data.languages, data.photo].some(value => value.trim())
-    || [...data.work, ...data.education].some(row =>
-      [row.title, row.organization, row.period, row.detail].some(value => value.trim()));
-}
-
-export async function preparePhoto(file: File) {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)
-    throw new Error("ใช้รูป JPG, PNG หรือ WEBP ขนาดไม่เกิน 5 MB");
-  const image = await createImageBitmap(file);
-  const side = Math.min(image.width, image.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 640;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, 640, 640);
-  ctx.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 640, 640);
-  image.close();
-  return canvas.toDataURL("image/jpeg", 0.93);
+    data.website, data.summary, data.photo].some(value => value.trim())
+    || data.links.some(link => link.url.trim())
+    || data.sections.some(section => {
+      if (visibleOnly && section.hidden) return false;
+      const { kind } = section;
+      if (kind === "skills" || kind === "languages") return contentLists(data[kind]).length > 0;
+      return entriesFor(data, section).some(hasEntry);
+    });
 }
