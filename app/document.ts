@@ -162,7 +162,8 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
   y += 5;
 
   function heading(title: string, minRows: number) {
-    const gap = 32 * spacing;
+    // The centered Classic portrait uses more vertical space above the sections.
+    const gap = (classic ? 22 : 32) * spacing;
     const english = data.headingLang === "en";
     const name = english ? title.toUpperCase() : title;
     const tracking = english && !thai.test(name) ? 1.6 : 0;

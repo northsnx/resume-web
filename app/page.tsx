@@ -7,8 +7,9 @@ import {
   Check, Download, FilePenLine, LayoutGrid, Menu, Minus, Plus, ScanSearch, X,
 } from "lucide-react";
 import { browserMeasure, estimatedWidth, layoutResume, type Measure } from "./document";
-import { example, hasContent, type Template } from "./resume";
-import { designs, initialDraft, thaiExample } from "./showcase";
+import { example, type Template } from "./resume";
+import { designs, thaiExample } from "./showcase";
+import { isDraftKey, lastOpenedKey, savedDrafts, type DraftSummary } from "./draftLibrary";
 import Logo from "./Logo";
 import Paper from "./Paper";
 import "./home.css";
@@ -20,8 +21,8 @@ const navigation = [
 const questions = [
   ["ดาวน์โหลดเรซูเม่ฟรีจริงไหม", "ฟรีทุกเทมเพลต คุณดาวน์โหลดไฟล์ PDF ขนาด A4 ได้โดยไม่มีลายน้ำ และแก้ไขเพื่อดาวน์โหลดใหม่ได้ทุกครั้งที่ต้องการ"],
   ["ทำเรซูเม่ได้ทั้งภาษาไทยและภาษาอังกฤษไหม", "พิมพ์ข้อมูลได้ทั้งสองภาษาในเรซูเม่ฉบับเดียว เลือกภาษาของชื่อหัวข้อในแท็บ “ปรับแต่ง” ได้ตลอดเวลา ข้อความที่คุณเขียนไว้จะยังคงเป็นภาษาเดิม"],
-  ["ข้อมูลและรูปภาพของฉันเก็บไว้ที่ไหน", "ข้อมูลและรูปถ่ายจะอยู่ในเบราว์เซอร์ที่คุณใช้บนอุปกรณ์นี้ เราสร้างไฟล์ PDF ในเบราว์เซอร์ของคุณด้วย หากใช้เครื่องสาธารณะ ให้กด “เริ่มใหม่” ที่ท้ายแบบฟอร์มแล้วปิดแท็บหลังดาวน์โหลด"],
-  ["กลับมาแก้ไขภายหลังได้ไหม", "ได้ เปิดเว็บไซต์เดิมในเบราว์เซอร์และอุปกรณ์เดิม แล้วกด “แก้ไขเรซูเม่ต่อ” เพื่อเปิดฉบับร่างล่าสุด เราเก็บร่างไว้ครั้งละหนึ่งฉบับ หากล้างข้อมูลเว็บไซต์หรือปิดหน้าต่างส่วนตัว ฉบับร่างอาจหายไป"],
+  ["ข้อมูลและรูปภาพของฉันเก็บไว้ที่ไหน", "ข้อมูลและรูปถ่ายของแต่ละฉบับอยู่ในเบราว์เซอร์บนอุปกรณ์นี้ การสร้าง PDF ก็ทำในเบราว์เซอร์ หากใช้เครื่องสาธารณะ ให้ดาวน์โหลดไฟล์แล้วลบฉบับของคุณจาก “เรซูเม่ของฉัน” ก่อนปิดทุกแท็บ"],
+  ["แยกเรซูเม่ตามตำแหน่งที่สมัครได้ไหม", "ได้ กด “เรซูเม่ของฉัน” เพื่อสร้างฉบับใหม่ หรือทำสำเนาฉบับที่กำลังแก้ไขแล้วตั้งชื่อตามตำแหน่งหรือบริษัท ครั้งถัดไปเปิดเว็บไซต์ในเบราว์เซอร์และอุปกรณ์เดิมเพื่อเลือกฉบับที่ต้องการ"],
   ["เปลี่ยนเทมเพลตหลังกรอกข้อมูลแล้วได้ไหม", "เปลี่ยนได้จากแท็บ “เทมเพลต” โดยไม่ต้องกรอกข้อมูลใหม่ จากนั้นเลือกสีและระยะห่างที่ต้องการในแท็บ “ปรับแต่ง” แล้วตรวจตัวอย่างก่อนดาวน์โหลด"],
 ] as const;
 
@@ -60,15 +61,20 @@ function HeroArt({ measure }: { measure: Measure }) {
 }
 
 type Lang = "en" | "th";
-function Showcase({ measure, saved }: { measure: Measure; saved: boolean }) {
+function Showcase({ measure, saved }: { measure: Measure; saved: DraftSummary | null }) {
   const [lang, setLang] = useState<Lang>("en");
   const [selected, setSelected] = useState<Template>("Modern");
   const dialog = useRef<HTMLDialogElement>(null);
   const previews = useMemo(() => designs.map(design => {
     const sample = lang === "th" ? thaiExample : example;
     const pages = layoutResume({ ...sample, template: design.id, accent: design.accent }, measure);
-    return { ...design, pages, url: `/builder/?template=${design.id}&lang=${lang}` };
+    return { ...design, pages };
   }), [measure, lang]);
+  function designUrl(template: Template) {
+    const params = new URLSearchParams({ template, lang });
+    if (saved) params.set("draft", saved.id);
+    return "/builder/?" + params;
+  }
   const current = previews.find(item => item.id === selected)!;
   const languages = (["en", "th"] as Lang[]).map(value => <button key={value} type="button"
     aria-pressed={lang === value} onClick={() => setLang(value)}>{value === "en" ? "English" : "ภาษาไทย"}</button>);
@@ -82,7 +88,7 @@ function Showcase({ measure, saved }: { measure: Measure; saved: boolean }) {
     <div className="home-width">
       <div className="gallery-head">
         <div><h2>เลือกเทมเพลตที่ใช่</h2>
-          <p>{saved ? "ลองเปลี่ยนแบบได้โดยเก็บข้อมูลในฉบับร่างของคุณไว้" : "เริ่มจากแบบที่ชอบ แล้วปรับสีและตัวอักษรได้ตามใจ"}</p>
+          <p>{saved ? `ใช้เทมเพลตกับ “${saved.title}” โดยเก็บเนื้อหาเดิมไว้` : "เริ่มจากแบบที่ชอบ แล้วปรับสีและตัวอักษรได้ตามใจ"}</p>
         </div>
         <div className="language-switch" role="group" aria-label="ภาษาตัวอย่าง">{languages}</div>
       </div>
@@ -98,7 +104,7 @@ function Showcase({ measure, saved }: { measure: Measure; saved: boolean }) {
           </button>
           <div className="sample-info">
             <div><h3>{item.id}</h3><p>{item.caption}</p></div>
-            <a href={item.url} className="select-design" aria-label={`ใช้เทมเพลต ${item.id}`}>ใช้แบบนี้</a>
+            <a href={designUrl(item.id)} className="select-design" aria-label={`ใช้เทมเพลต ${item.id}`}>ใช้แบบนี้</a>
           </div>
         </article>)}
       </div>
@@ -113,7 +119,7 @@ function Showcase({ measure, saved }: { measure: Measure; saved: boolean }) {
         <div className="dialog-pages">
           {current.pages.map((page, i) => <Paper key={i} page={page} index={i} photo={example.photo}/>)}
         </div>
-        <footer><a className="home-cta" href={current.url}><FilePenLine size={18}/>ใช้เทมเพลตนี้</a></footer>
+        <footer><a className="home-cta" href={designUrl(current.id)}><FilePenLine size={18}/>ใช้เทมเพลตนี้</a></footer>
       </div>
     </dialog>
   </section>;
@@ -124,16 +130,20 @@ function NavLinks({ close }: { close?: () => void }) {
 }
 
 export default function LandingPage() {
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<DraftSummary | null>(null);
   const [menu, setMenu] = useState(false);
   const [measure, setMeasure] = useState<Measure>(() => estimatedWidth);
   const navToggle = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let alive = true;
-    function refreshDraft() {
-      try { setSaved(hasContent(initialDraft())); }
-      catch { setSaved(false); }
+    function refreshDraft(event?: Event) {
+      if (event instanceof StorageEvent && event.key !== null && event.key !== lastOpenedKey && !isDraftKey(event.key)) return;
+      try {
+        const drafts = savedDrafts();
+        const lastId = localStorage.getItem(lastOpenedKey);
+        setSaved(drafts.find(item => item.id === lastId) ?? drafts[0] ?? null);
+      } catch { setSaved(null); }
     }
     refreshDraft();
     window.addEventListener("pageshow", refreshDraft);
@@ -167,6 +177,7 @@ export default function LandingPage() {
   }, [menu]);
 
   const start = saved ? "แก้ไขเรซูเม่ต่อ" : "สร้างเรซูเม่ฟรี";
+  const builderUrl = saved ? "/builder/?draft=" + saved.id : "/builder/";
   return <div className="home">
     <header className="home-nav">
       <div className="home-width nav-inner">
@@ -175,7 +186,7 @@ export default function LandingPage() {
           <NavLinks close={() => setMenu(false)}/>
         </nav>
         <div className="nav-actions">
-          <Link href="/builder/" className="home-cta header-cta">{saved ? "เรซูเม่ของฉัน" : "เริ่มสร้างเรซูเม่"}</Link>
+          <Link href={saved ? "/builder/?library=1" : "/builder/"} className="home-cta header-cta">{saved ? "เรซูเม่ของฉัน" : "เริ่มสร้างเรซูเม่"}</Link>
           <button ref={navToggle} aria-label={menu ? "ปิดเมนู" : "เปิดเมนู"} aria-controls="landing-nav" aria-expanded={menu}
             onClick={() => setMenu(!menu)} className="nav-toggle">{menu ? <X/> : <Menu/>}</button>
         </div>
@@ -192,7 +203,7 @@ export default function LandingPage() {
             </span></h1>
             <p>เลือกเทมเพลต กรอกข้อมูล แล้วดาวน์โหลด PDF <br className="desktop-break"/>พร้อมสมัครงานได้ทันที ทั้งภาษาไทยและอังกฤษ</p>
             <div className="hero-actions">
-              <Link href="/builder/" className="home-cta"><FilePenLine size={21}/>{start}</Link>
+              <Link href={builderUrl} className="home-cta"><FilePenLine size={21}/>{start}</Link>
               <a href="#templates" className="home-cta ghost"><LayoutGrid size={20}/>ดูเทมเพลต</a>
             </div>
             <div className="assurances">
@@ -215,7 +226,7 @@ export default function LandingPage() {
               <h3>{title}</h3><p>{detail}</p>
             </li>)}
           </ol>
-          <Link href="/builder/" className="home-cta"><FilePenLine size={19}/>{start}</Link>
+          <Link href={builderUrl} className="home-cta"><FilePenLine size={19}/>{start}</Link>
         </div>
       </section>
 

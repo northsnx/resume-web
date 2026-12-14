@@ -177,3 +177,36 @@
   .photo-actions .upload { padding-inline: 9px; }
   .profile-link { gap: 7px; }
 }
+.library-toggle { min-height: 44px; flex: none; gap: 7px; padding: 0 9px; border-radius: 8px; color: var(--blue-deep); font-size: .875rem; }
+.library-toggle:hover { background: var(--tint); }
+.draft-list { list-style: none; margin: 0; padding: 0; }
+.draft-list li { display: flex; align-items: center; gap: 3px; border-bottom: 1px solid var(--line); }
+.draft-list li.active { background: var(--tint); border-radius: 9px; border-color: transparent; }
+.draft-row { flex: 1; min-width: 0; justify-content: flex-start; padding: 11px 12px; gap: 12px; text-align: left; border-radius: 8px; }
+.draft-row:hover { background: var(--tint); }
+.draft-row > svg { color: var(--blue-deep); }
+.draft-row span { flex: 1; min-width: 0; }
+.draft-row strong, .draft-row small { display: block; white-space: normal; overflow-wrap: anywhere; }
+.draft-row small { color: var(--muted); font-size: .78rem; font-weight: 400; }
+.draft-list .icon-button { width: 44px; height: 44px; }
+.draft-library .input-box input { font-size: 1rem; }
+@media (max-width: 1080px) { .library-toggle span { display: none; } }
+@media (max-width: 800px) {
+  .library-toggle { padding: 0; width: 36px; }
+  .preview-mode .library-toggle { display: none; }
+}
+@media (max-width: 600px) {
+  .studio:not(.preview-mode) .app-header {
+    display: grid; height: auto; grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 48px 40px; gap: 0 10px; padding-block: 2px;
+  }
+  .app-header .brand { grid-area: 1 / 1; justify-self: start; }
+  .app-header .header-tools { grid-area: 1 / 2; justify-self: end; }
+  .app-header .library-toggle { grid-area: 2 / 1; width: auto; min-height: 40px; font-size: .8rem; }
+  .library-toggle span { display: inline; }
+  .app-header :is(.doc-name, .rename) { grid-area: 2 / 2; justify-self: start; max-width: 100%; min-height: 40px; }
+  .app-header .rename { justify-self: stretch; }
+}
+@media (max-width: 375px) {
+  .draft-library .tool-frame footer { display: grid; grid-template-columns: 1fr; }
+}

@@ -73,7 +73,7 @@
 .home-section p { color: var(--copy); font-size: 1.02rem; }
 .template-section { border-top: 1px solid #edf1f7; padding-top: clamp(55px, 5vw, 78px); }
 .gallery-head { display: flex; align-items: center; justify-content: space-between; gap: 22px; margin-bottom: 34px; }
-.gallery-head p { margin-top: 7px; }
+.gallery-head p { margin-top: 7px; overflow-wrap: anywhere; }
 .language-switch { display: inline-flex; align-items: center; flex: none; background: #eff3fa; padding: 4px; border-radius: 11px; }
 .language-switch button { height: 37px; min-width: 92px; border-radius: 8px; color: #596982; font-size: .917rem; font-weight: 600; padding: 0 15px; }
 .language-switch button[aria-pressed="true"] { background: white; color: var(--cta); box-shadow: 0 1px 5px #172c5318; }

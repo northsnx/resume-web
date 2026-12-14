@@ -24,8 +24,8 @@ export const thaiExample: Resume = {
   languages: "ไทย (ภาษาแม่), อังกฤษ (ระดับใช้งานได้ดี)",
 };
 
-export function initialDraft(): Resume {
-  const draft = readDraft();
+export function initialDraft(raw?: string | null): Resume {
+  const draft = readDraft(raw);
   if (draft === emptyResume || draft.chosenSample) return draft;
 
   // Older versions saved a demo automatically on template selection. Keep all user edits.

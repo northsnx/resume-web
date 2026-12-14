@@ -151,8 +151,7 @@ function validSections(sections: ResumeSection[]) {
     && coreKinds.every(kind => sections.filter(s => s.kind === kind).length === 1);
 }
 
-export function readDraft(): Resume {
-  const raw = localStorage.getItem(draftKey);
+export function readDraft(raw = localStorage.getItem(draftKey)): Resume {
   if (!raw) return emptyResume;
   const saved = JSON.parse(raw);
   if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("Invalid resume data");

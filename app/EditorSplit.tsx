@@ -24,11 +24,17 @@ export default function EditorSplit({ children: [editor, preview], collapsed, on
   const label = collapsed ? "เปิดแถบแก้ไข" : "พับแถบแก้ไข";
 
   useEffect(() => {
-    try {
-      const saved = Number(localStorage.getItem(widthKey));
-      if (Number.isFinite(saved) && saved >= minWidth) setPreferred(saved);
-    } catch { /* Resizing still works when storage is unavailable. */ }
-    const observer = new ResizeObserver(([entry]) => setAvailable(entry.contentRect.width));
+    let firstMeasurement = true;
+    const observer = new ResizeObserver(([entry]) => {
+      if (firstMeasurement) {
+        firstMeasurement = false;
+        try {
+          const saved = Number(localStorage.getItem(widthKey));
+          if (Number.isFinite(saved) && saved >= minWidth) setPreferred(saved);
+        } catch { /* Resizing still works when storage is unavailable. */ }
+      }
+      setAvailable(entry.contentRect.width);
+    });
     observer.observe(main.current!);
     return () => observer.disconnect();
   }, []);

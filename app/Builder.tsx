@@ -3,74 +3,40 @@
 import Logo from "./Logo";
 import "./editor-tools.css";
 import EditorSplit from "./EditorSplit";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
-  ArrowLeft, Check, CloudCheck, CloudOff, Download, Eye, FilePenLine, LayoutTemplate, LoaderCircle, Maximize,
+  ArrowLeft, Check, CloudCheck, CloudOff, Download, Eye, FilePenLine, FolderOpen, LayoutTemplate, LoaderCircle, Maximize,
   Minus, Pencil, Plus, Redo2, SlidersHorizontal, Undo2, X,
 } from "lucide-react";
 import { Content, Settings, Templates } from "./Editor";
 import { browserMeasure, estimatedWidth, layoutResume, WIDTH, type Measure } from "./document";
-import { draftKey, emptyResume, example, hasContent, type Resume } from "./resume";
+import { emptyResume, example, hasContent, webUrl, type Resume } from "./resume";
 import Paper from "./Paper";
-import { initialDraft, openDesign, thaiExample } from "./showcase";
+import { thaiExample } from "./showcase";
+import ToolDialog from "./ToolDialog";
+import DraftLibraryDialog from "./DraftLibraryDialog";
+import { useDraft } from "./useDraft";
 
 const tabs = [["content", "เนื้อหา", FilePenLine], ["templates", "เทมเพลต", LayoutTemplate], ["design", "ปรับแต่ง", SlidersHorizontal]] as const;
 type Tab = typeof tabs[number][0];
-type History = { past: Resume[]; present: Resume; future: Resume[] };
-const initial: History = { past: [], present: emptyResume, future: [] };
+type DownloadWarning = { field: "firstName" | "email"; message: string };
 
-function useDraft() {
-  const [history, setHistory] = useState(initial);
-  const [status, setStatus] = useState<"waiting" | "saved" | "error" | "editing">("waiting");
-  const last = useRef({ key: "", time: 0 });
-  const { past, present, future } = history;
-
-  useEffect(() => {
-    try {
-      const draft = initialDraft();
-      const selected = openDesign(draft, window.location.search);
-      setHistory({ ...initial, past: selected !== draft && hasContent(draft) ? [draft] : [], present: selected });
-      setStatus(selected === draft ? "saved" : "editing");
-    } catch { setStatus("error"); }
-  }, []);
-
-  useEffect(() => {
-    if (status !== "editing") return;
-    try {
-      localStorage.setItem(draftKey, JSON.stringify(present));
-      if (new URLSearchParams(window.location.search).has("template")) {
-        window.history.replaceState(window.history.state, "", window.location.pathname);
-      }
-      setStatus("saved");
-    }
-    catch { setStatus("error"); }
-  }, [present, status]);
-
-  const change = useCallback((patch: Partial<Resume>, group?: string) => {
-    const now = Date.now();
-    const merge = !!group && group === last.current.key && now - last.current.time < 900;
-    last.current = { key: group || "", time: now };
-    setHistory(h => ({
-      past: merge ? h.past : [...h.past.slice(-59), h.present],
-      present: { ...h.present, ...patch }, future: [],
-    }));
-    setStatus("editing");
-  }, []);
-
-  const travel = useCallback((back: boolean) => {
-    last.current = { key: "", time: 0 };
-    setHistory(h => {
-      if (back && h.past.length) return {
-        past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future],
-      };
-      if (!back && h.future.length) return {
-        past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1),
-      };
-      return h;
-    });
-    setStatus("editing");
-  }, []);
-  return { data: present, change, travel, canUndo: !!past.length, canRedo: !!future.length, status };
+function downloadWarnings(data: Resume): DownloadWarning[] {
+  const warnings: DownloadWarning[] = [];
+  if (!data.firstName.trim() && !data.lastName.trim()) {
+    warnings.push({ field: "firstName", message: "ยังไม่ได้กรอกชื่อหรือนามสกุล" });
+  }
+  const email = data.email.trim();
+  if (email) {
+    const input = document.createElement("input");
+    input.type = "email";
+    input.value = email;
+    if (input.validity.typeMismatch) warnings.push({ field: "email", message: "รูปแบบอีเมลไม่ถูกต้อง กรุณาตรวจสอบอีเมลอีกครั้ง" });
+  } else if (!data.phone.trim() && !webUrl(data.website) && !data.links.some(link => webUrl(link.url))) {
+    warnings.push({ field: "email", message: "ยังไม่มีช่องทางติดต่อ เพิ่มอีเมล เบอร์โทรศัพท์ หรือเว็บไซต์" });
+  }
+  return warnings;
 }
 
 async function loadFonts() {
@@ -82,7 +48,14 @@ async function loadFonts() {
 }
 
 export default function Builder() {
-  const { data, change, travel, canUndo, canRedo, status } = useDraft();
+  const draft = useDraft();
+  return <DraftEditor key={draft.id} draft={draft}/>;
+}
+
+function DraftEditor({ draft }: { draft: ReturnType<typeof useDraft> }) {
+  const { data, change, travel, canUndo, canRedo, status, loadLatest, retry } = draft;
+  const [warnings, setWarnings] = useState<DownloadWarning[]>([]);
+  const [profileOpen, setProfileOpen] = useState(true);
   const [tab, setTab] = useState<Tab>("content");
   const [preview, setPreview] = useState(false);
   const [zoom, setZoom] = useState<number | null>(null);
@@ -129,6 +102,19 @@ export default function Builder() {
   }, [preview, reset, renaming, travel, canUndo, canRedo]);
 
   function togglePreview() { setPreview(v => !v); setZoom(null); }
+  function reviewDownload() {
+    const issues = downloadWarnings(data);
+    if (issues.length) setWarnings(issues);
+    else void download();
+  }
+  function editWarning() {
+    const { field } = warnings[0];
+    flushSync(() => {
+      setWarnings([]); setTab("content"); setProfileOpen(true);
+      setPreview(false); setZoom(null);
+    });
+    editor.current?.querySelector<HTMLInputElement>(`input[name="${field}"]`)?.focus();
+  }
   function finishRename() {
     const name = newName.trim() || "เรซูเม่ของฉัน";
     if (name !== data.title) change({ title: name });
@@ -147,9 +133,9 @@ export default function Builder() {
   }
   function confirmReset() {
     const sample = data.headingLang === "th" ? thaiExample : example;
-    const { template, accent, scale, spacing, headingLang } = data;
+    const { title, template, accent, scale, spacing, headingLang } = data;
     change({ ...(reset === "blank" ? emptyResume : sample), chosenSample: reset === "example",
-      template, accent, scale, spacing, headingLang });
+      title, template, accent, scale, spacing, headingLang });
     resetDialog.current?.close();
     editor.current?.scrollTo({ top: 0 });
     viewport.current?.scrollTo({ top: 0 });
@@ -160,6 +146,8 @@ export default function Builder() {
     <header className="app-header">
       <Logo />
       <span className="separator brand-divider"/>
+      <button className="library-toggle" aria-label="เรซูเม่ของฉัน" aria-haspopup="dialog" title="เรซูเม่ของฉัน"
+        onClick={() => draft.setLibraryOpen(true)}><FolderOpen size={19}/><span>ทุกฉบับ</span></button>
       {renaming ?
         <div className="rename">
           <input autoFocus aria-label="ชื่อเอกสาร" maxLength={60} value={newName} onChange={e => setNewName(e.target.value)}
@@ -171,13 +159,14 @@ export default function Builder() {
             }} />
           <button aria-label="บันทึกชื่อ" onMouseDown={e => e.preventDefault()} onClick={finishRename}><Check size={16}/></button>
         </div>
-        : <button className="doc-name" title="เปลี่ยนชื่อเอกสาร" onClick={() => { setNewName(data.title); setRenaming(true); }}>
+        : <button className="doc-name" title="เปลี่ยนชื่อเอกสาร" aria-label={"เปลี่ยนชื่อเอกสาร " + data.title}
+          onClick={() => { setNewName(data.title); setRenaming(true); }}>
           <span>{data.title}</span><Pencil size={15} />
         </button>}
       <div className="header-tools">
-        <span className={`save-status${status === "error" ? " error" : ""}`} title="บันทึกอัตโนมัติเฉพาะในเบราว์เซอร์นี้" role="status">
-          {status === "error" ? <CloudOff size={19}/> : <CloudCheck size={20}/>}
-          <span>{status === "error" ? "บันทึกไม่ได้" : status === "editing" ? "กำลังบันทึก" : "บันทึกแล้ว"}</span>
+        <span className="save-status" hidden={status === "error" || status === "conflict"} title="บันทึกอัตโนมัติเฉพาะในเบราว์เซอร์นี้" role="status">
+          <CloudCheck size={20}/>
+          <span>{status === "waiting" ? "กำลังเปิดฉบับร่าง" : status === "editing" ? "กำลังบันทึก" : "บันทึกแล้ว"}</span>
         </span>
         <span className="separator history-divider"/>
         <div className="history">
@@ -187,13 +176,22 @@ export default function Builder() {
         <button className="secondary preview-toggle" onClick={togglePreview} aria-label={preview ? "กลับไปแก้ไข" : "ดูตัวอย่าง"}>
           {preview ? <ArrowLeft size={19}/> : <Eye size={19}/>}<span>{preview ? "กลับไปแก้ไข" : "ดูตัวอย่าง"}</span>
         </button>
-        <button className="primary" onClick={download} disabled={busy || blank} aria-label="ดาวน์โหลด PDF"
+        <button className="primary" onClick={reviewDownload} disabled={busy || blank} aria-label="ดาวน์โหลด PDF"
           title={blank ? "กรอกข้อมูลก่อนดาวน์โหลด PDF" : undefined}>
           {busy ? <LoaderCircle size={18} className="spin"/> : <Download size={18}/>}
           <span className="download-text">{busy ? "กำลังสร้าง PDF" : "ดาวน์โหลด PDF"}</span><span className="short-text">PDF</span>
         </button>
       </div>
     </header>
+    {(status === "conflict" || status === "error") && <aside className="draft-notice">
+      <CloudOff size={20} aria-hidden/>
+      <p role="alert">{status === "conflict"
+        ? "ฉบับร่างเปลี่ยนในอีกแท็บแล้ว แท็บนี้หยุดบันทึกชั่วคราว คุณยังดาวน์โหลด PDF ของแท็บนี้ได้"
+        : "บันทึกฉบับร่างไม่ได้ ข้อมูลที่แก้อาจหายเมื่อปิดแท็บ โปรดดาวน์โหลด PDF หรือลองบันทึกอีกครั้ง"}</p>
+      <button onClick={status === "conflict" ? loadLatest : retry}>
+        {status === "conflict" ? "เปิดฉบับล่าสุด" : "ลองอีกครั้ง"}
+      </button>
+    </aside>}
     <EditorSplit collapsed={preview} onToggle={togglePreview}>
       <div className="editor" id="resume-editor">
         <nav className="tabs" aria-label="แก้ไขเรซูเม่">
@@ -203,7 +201,8 @@ export default function Builder() {
         </nav>
         <div className="editor-scroll" ref={editor}>
           <div hidden={tab !== "content"}>
-            <Content data={data} change={change} reset={value => { setReset(value); resetDialog.current?.showModal(); }}/>
+            <Content data={data} change={change} profileOpen={profileOpen} setProfileOpen={setProfileOpen}
+              reset={value => { setReset(value); resetDialog.current?.showModal(); }}/>
           </div>
           {tab === "templates" && <Templates data={data} change={change} measure={measure} />}
           {tab === "design" && <Settings data={data} change={change} />}
@@ -240,6 +239,14 @@ export default function Builder() {
         </div>
       </section>
     </EditorSplit>
+    {draft.libraryOpen && <DraftLibraryDialog draft={draft}/>}
+    {!!warnings.length && <ToolDialog title="ตรวจข้อมูลก่อนดาวน์โหลด" close={() => setWarnings([])}>
+      <ul className="download-warnings">{warnings.map(w => <li key={w.message}>{w.message}</li>)}</ul>
+      <footer>
+        <button className="secondary" onClick={() => { setWarnings([]); void download(); }}>ดาวน์โหลดต่อ</button>
+        <button className="primary" onClick={editWarning}>กลับไปแก้ไข</button>
+      </footer>
+    </ToolDialog>}
     {error && <div className="toast" role="alert">{error}
       <button onClick={() => window.print()}>พิมพ์</button><button aria-label="ปิด" onClick={() => setError("")}><X size={17}/></button>
     </div>}

@@ -13,12 +13,12 @@ import SectionList from "./SectionList";
 type Change = (patch: Partial<Resume>, group?: string) => void;
 type EditProps = { data: Resume; change: Change };
 type FieldProps = {
-  label: string; value: string; onEdit: (value: string) => void; placeholder?: string;
+  label: string; value: string; onEdit: (value: string) => void; placeholder?: string; name?: string;
   icon?: LucideIcon; full?: boolean; multiline?: boolean; limit?: number; type?: "email" | "tel" | "text";
 };
 
-function Field({ label, value, onEdit, placeholder, icon: Icon, full, multiline, limit = 100, type = "text" }: FieldProps) {
-  const props = { value, placeholder, maxLength: limit, autoComplete: "off", spellCheck: false };
+function Field({ label, value, onEdit, placeholder, name, icon: Icon, full, multiline, limit = 100, type = "text" }: FieldProps) {
+  const props = { value, placeholder, name, maxLength: limit, autoComplete: "off", spellCheck: false };
   return <label className={`field${full ? " wide" : ""}`}>
     <span className="label-row">{label}{multiline && <span className="counter">{value.length}/{limit}</span>}</span>
     <span className="input-box">
@@ -32,7 +32,7 @@ function Field({ label, value, onEdit, placeholder, icon: Icon, full, multiline,
 
 function Profile({ data, change }: EditProps) {
   function field(key: "firstName" | "lastName" | "role" | "email" | "phone" | "location" | "website" | "summary") {
-    return { value: data[key], onEdit: (text: string) => change({ [key]: text }, key) };
+    return { name: key, value: data[key], onEdit: (text: string) => change({ [key]: text }, key) };
   }
   function links(next: Resume["links"], group?: string) { change({ links: next }, group); }
   return <>
@@ -117,8 +117,9 @@ function Entries({ data, change, section }: EditProps & { section: ResumeSection
   </div>;
 }
 
-export function Content({ data, change, reset }: EditProps & { reset: (action: "blank" | "example") => void }) {
-  const [profileOpen, setProfileOpen] = useState(true);
+export function Content({ data, change, reset, profileOpen, setProfileOpen }: EditProps & {
+  reset: (action: "blank" | "example") => void; profileOpen: boolean; setProfileOpen: (open: boolean) => void;
+}) {
   const showingSample = [example, thaiExample].some(sample =>
     data.firstName === sample.firstName && data.lastName === sample.lastName &&
     data.email === sample.email && data.work[0]?.id === sample.work[0].id);
