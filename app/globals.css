@@ -36,6 +36,9 @@
 }
 
 :root {
+  --heading: #12213e;
+  --copy: #516078;
+  --cta: #2b59f5;
   --blue: #2b5cf1;
   --blue-deep: #1d49d2;
   --tint: #eef3ff;
@@ -83,6 +86,17 @@ input, textarea { min-width: 0; border: none; outline: none; background: transpa
 input::placeholder, textarea::placeholder { color: #8b97a9; }
 [hidden] { display: none !important; }
 ::selection { background: #dbe7ff; }
+.blog-title-accent { position: relative; isolation: isolate; color: var(--cta); white-space: nowrap; }
+.blog-title-accent::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 .13em;
+  z-index: -1;
+  height: .16em;
+  border-radius: 60% 35% 48% 32%;
+  background: #ffe293;
+  transform: rotate(-2deg);
+}
 .studio { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 .app-header {
   height: var(--header); flex: none; display: flex; align-items: center; gap: 24px;

@@ -46,11 +46,18 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
   const { accent, photo, scale, spacing } = data;
   const label = headings[data.headingLang];
   const modern = data.template === "Modern", classic = data.template === "Classic";
+  const studio = data.template === "Studio", editorial = data.template === "Editorial", framed = data.template === "Frame";
   const margin = 53, right = WIDTH - margin, inner = right - margin;
+  const bodyLeft = editorial ? margin + 154 : margin;
   const size = 16.7 * scale, lineHeight = size * 1.56;
   let y = 0;
-  let page: Shape[] = [];
+  function newPage(): Shape[] {
+    return framed ? [{ kind: "path", d: "M24 24H770V1099H24Z", color: accent, x: 0, y: 0, scale: 1, stroke: true }] : [];
+  }
+  let page = newPage();
   const pages = [page];
+  let labelPage: Shape[] | undefined;
+  let labelBottom = 0;
 
   function line(x: number, y: number, endX: number, endY: number, color: string, width = 1.4) {
     page.push({ kind: "line", x, y, endX, endY, color, width });
@@ -93,7 +100,7 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
   }
   function ensure(space: number) {
     if (y + space <= HEIGHT - 48) return false;
-    page = [];
+    page = newPage();
     pages.push(page);
     y = 54;
     return true;
@@ -106,11 +113,13 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
       ["M706 0H794V87Z", accent],
     ]) page.push({ kind: "path", d, x: 0, y: 0, scale: 1, stroke: false, color });
   }
-  if (!modern && !classic) line(0, 5, WIDTH, 5, accent, 10);
-  const portrait = classic ? 108 : 136;
-  const nameX = photo && !classic ? margin + portrait + 30 : margin;
-  const nameWidth = right - nameX - (modern ? 57 : 0);
-  if (photo) page.push({ kind: "photo", shape: data.photoShape, x: classic ? (WIDTH - portrait) / 2 : margin, y: 50, size: portrait });
+  if (data.template === "Minimal") line(0, 5, WIDTH, 5, accent, 10);
+  const portrait = classic || studio || editorial ? 108 : 136;
+  const portraitX = classic ? (WIDTH - portrait) / 2 : studio ? right - portrait : margin;
+  const nameX = photo && !classic && !studio ? margin + portrait + 30 : margin;
+  const nameRight = studio && photo ? portraitX - 30 : right;
+  const nameWidth = nameRight - nameX - (modern ? 57 : 0);
+  if (photo) page.push({ kind: "photo", shape: data.photoShape, x: portraitX, y: 50, size: portrait });
   y = classic && photo ? 179 : 49;
   const top = y;
   const name = [data.firstName.trim(), data.lastName.trim()].filter(Boolean).join(" ");
@@ -128,6 +137,11 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
       text(row, center(row, 22, 600), y + 19, 22, 600, accent);
       y += 29;
     }
+  }
+  if (studio) {
+    y = Math.max(y, photo ? top + portrait : top) + 23;
+    page.unshift({ kind: "path", d: `M0 0H${WIDTH}V${y}H0Z`, x: 0, y: 0, scale: 1, stroke: false, color: tint(accent, 0.12) });
+    line(margin, y, margin + 66, y, accent, 4);
   }
   const contacts = (["email", "phone", "location", "website"] as const)
     .filter(key => data[key].trim()).map(key => ({
@@ -158,27 +172,47 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
     y += height;
   }
   if (!classic && photo) y = Math.max(y, top + portrait);
-  if (classic) line(margin, y + 8, right, y + 8, accent, 2);
+  if (classic || editorial) line(margin, y + 8, right, y + 8, accent, 2);
   y += 5;
 
   function heading(title: string, minRows: number) {
-    // The centered Classic portrait uses more vertical space above the sections.
-    const gap = (classic ? 22 : 32) * spacing;
+    const gap = (classic || studio ? 22 : 32) * spacing;
     const english = data.headingLang === "en";
     const name = english ? title.toUpperCase() : title;
+    if (editorial) {
+      if (page === labelPage) y = Math.max(y, labelBottom);
+      const rows = wrap(name, bodyLeft - margin - 24, 16, 700);
+      if (!ensure(gap + Math.max(minRows, rows.length * 23))) y += gap;
+      line(margin, y - 9, right, y - 9, rule);
+      let bodyTop = y;
+      for (const row of rows) {
+        if (ensure(23)) bodyTop = y;
+        text(row, margin, y + 15, 16, 700, accent);
+        y += 23;
+      }
+      labelPage = page;
+      labelBottom = y;
+      y = bodyTop;
+      return;
+    }
     const tracking = english && !thai.test(name) ? 1.6 : 0;
     const rows = wrap(name, inner - 45, 17.5 + tracking * 2, 700);
     if (!ensure(gap + 44 + (rows.length - 1) * 25 + minRows)) y += gap;
+    if (framed) {
+      const extraHeight = (rows.length - 1) * 25;
+      const middle = y + 10 + extraHeight / 2;
+      line(margin, middle, right, middle, tint(accent, 0.11), 32 + extraHeight);
+    }
     for (const [i, row] of rows.entries()) {
       const w = measure(row, 17.5, 700) + tracking * row.length;
-      const left = classic ? (WIDTH - w) / 2 : margin;
+      const left = classic ? (WIDTH - w) / 2 : framed ? margin + 10 : margin;
       if (classic && left > margin + 17) line(margin, y + 11, left - 17, y + 11, rule);
       const end = text(row, left, y + 17, 17.5, 700, accent, tracking);
-      if (end + 17 < right) line(end + 17, y + 10.5, right, y + 10.5, modern ? tint(accent, 0.32) : rule);
+      if (!framed && end + 17 < right) line(end + 17, y + 10.5, right, y + 10.5, modern ? tint(accent, 0.32) : rule);
       y += i === rows.length - 1 ? 38 : 25;
     }
   }
-  function paragraph(value: string, x = margin, bullet = false) {
+  function paragraph(value: string, x = bodyLeft, bullet = false) {
     for (const [index, row] of wrap(value, right - x).entries()) {
       ensure(lineHeight);
       if (bullet && index === 0) circle(x - 13, y + size * 0.58, 2.65, body);
@@ -194,7 +228,7 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
   function section(entries: Entry[], title: string) {
     const rows = entries.filter(hasEntry);
     if (!rows.length) return;
-    const x = margin + (modern ? 26 : 0);
+    const x = bodyLeft + (modern ? 26 : 0);
     let lastMarker = 0, lastPage = -1;
     for (const [index, item] of rows.entries()) {
       if (index) y += 19 * spacing;

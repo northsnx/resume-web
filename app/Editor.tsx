@@ -3,7 +3,7 @@ import {
   Check, ChevronDown, ChevronUp, FilePlus2, Globe, Mail, MapPin,
   Palette, Phone, Plus, RotateCcw, Trash2, UserRound, type LucideIcon,
 } from "lucide-react";
-import { colors, entriesFor, example, headings, isExtra, newEntry, newId, type Entry, type Resume, type ResumeSection, type Template } from "./resume";
+import { colors, designs, entriesFor, example, headings, isExtra, newEntry, newId, type Entry, type Resume, type ResumeSection } from "./resume";
 import { layoutResume, type Measure } from "./document";
 import Paper from "./Paper";
 import { thaiExample } from "./showcase";
@@ -171,7 +171,7 @@ export function Templates({ data, change, measure }: EditProps & { measure: Meas
   return <div className="settings-tab">
     <h2>เลือกเทมเพลต</h2>
     <div className="template-grid">
-      {(["Modern", "Classic", "Minimal"] as Template[]).map(template => {
+      {designs.map(({ id: template }) => {
         const active = data.template === template;
         return <button key={template} onClick={() => change({ template })} aria-pressed={active}>
           <div className="thumbnail">

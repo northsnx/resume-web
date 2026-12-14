@@ -55,7 +55,7 @@ export function webUrl(text: string) {
   } catch { /* An incomplete link stays plain text while typing. */ }
 }
 
-export type Template = "Modern" | "Classic" | "Minimal";
+export type Template = typeof designs[number]["id"];
 export type Resume = {
   title: string;
   firstName: string;
@@ -89,6 +89,15 @@ export const colors = [
   ["ส้ม", "#DC6833"], ["ชมพู", "#D74D77"], ["ดำ", "#273449"],
 ] as const;
 
+export const designs = [
+  { id: "Modern", accent: colors[0][1], caption: "เน้นตำแหน่งงานและลำดับประสบการณ์", theme: "blue" },
+  { id: "Classic", accent: "#266957", caption: "จัดหัวเรื่องกึ่งกลาง ดูเป็นทางการ", theme: "mint" },
+  { id: "Minimal", accent: "#784531", caption: "จัดชิดซ้าย เรียบง่าย อ่านได้ต่อเนื่อง", theme: "peach" },
+  { id: "Studio", accent: "#69479B", caption: "แถบสีอ่อนเน้นชื่อ วางรูปโปรไฟล์ด้านขวา", theme: "lilac" },
+  { id: "Editorial", accent: "#315B71", caption: "แยกหัวข้อไว้คอลัมน์ซ้าย ไล่อ่านประสบการณ์ทางขวา", theme: "sand" },
+  { id: "Frame", accent: "#863F54", caption: "กรอบเส้นบางรอบหน้า แยกแต่ละหมวดด้วยแถบสี", theme: "rose" },
+] as const;
+
 export const emptyResume: Resume = {
   title: "เรซูเม่ของฉัน", firstName: "", lastName: "", role: "", photo: "",
   photoSource: "", photoShape: "circle", crop: centerCrop, links: [],
@@ -99,14 +108,14 @@ export const emptyResume: Resume = {
 
 export const example: Resume = {
   ...emptyResume,
-  firstName: "Pimchanok",
-  lastName: "Srisuk",
+  firstName: "Northvincent Oliver",
+  lastName: "Jonathan",
   role: "Product Designer",
   photo: "/profile.jpg",
-  email: "pim@example.com",
+  email: "northvincent@example.com",
   phone: "+66 81 234 5678",
   location: "Bangkok, Thailand",
-  website: "pimchanok.design",
+  website: "example.com/northvincent",
   summary: "Product Designer with 5+ years of experience in e-commerce and digital banking. I use customer interviews and usability tests to make it easier to open an account, send money, and check out online.",
   work: [
     {
@@ -161,7 +170,7 @@ export function readDraft(raw = localStorage.getItem(draftKey)): Resume {
     || !validEntries(item.work) || !validEntries(item.education) || !validSections(item.sections)
     || !Array.isArray(item.links) || !item.links.every(link => link && typeof link.id === "string"
       && typeof link.label === "string" && typeof link.url === "string")
-    || !["Modern", "Classic", "Minimal"].includes(item.template) || !["en", "th"].includes(item.headingLang)
+    || !designs.some(design => design.id === item.template) || !["en", "th"].includes(item.headingLang)
     || !/^#[a-f0-9]{6}$/i.test(item.accent) || item.scale < 0.8 || item.scale > 1.3 || item.spacing < 0.6 || item.spacing > 1.5
     || !["circle", "square"].includes(item.photoShape) || !item.crop
     || ![item.crop.x, item.crop.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)

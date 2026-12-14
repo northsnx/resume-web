@@ -1,15 +1,9 @@
-import { colors, emptyResume, example, readDraft, type Resume, type Template } from "./resume";
-
-export const designs = [
-  { id: "Modern", accent: colors[0][1], caption: "เน้นตำแหน่งงานและลำดับประสบการณ์", theme: "blue" },
-  { id: "Classic", accent: "#266957", caption: "จัดหัวเรื่องกึ่งกลาง ดูเป็นทางการ", theme: "mint" },
-  { id: "Minimal", accent: "#784531", caption: "จัดชิดซ้าย เรียบง่าย อ่านได้ต่อเนื่อง", theme: "peach" },
-] as const satisfies ReadonlyArray<{ id: Template; accent: string; caption: string; theme: string }>;
+import { designs, emptyResume, example, readDraft, type Resume } from "./resume";
 
 export const thaiExample: Resume = {
   ...example,
   headingLang: "th",
-  firstName: "พิมพ์ชนก", lastName: "ศรีสุข", role: "นักออกแบบผลิตภัณฑ์",
+  firstName: "นอร์ทวินเซ็นต์ โอลิเวอร์", lastName: "โจนาธาน", role: "นักออกแบบผลิตภัณฑ์",
   location: "กรุงเทพฯ ประเทศไทย",
   summary: "นักออกแบบผลิตภัณฑ์ที่ทำงานด้านอีคอมเมิร์ซและธนาคารดิจิทัลมากว่า 5 ปี ใช้การสัมภาษณ์และทดสอบกับผู้ใช้งานจริงเพื่อปรับขั้นตอนเปิดบัญชี โอนเงิน และชำระค่าสินค้าให้ง่ายขึ้น",
   work: [
@@ -31,7 +25,12 @@ export function initialDraft(raw?: string | null): Resume {
   // Older versions saved a demo automatically on template selection. Keep all user edits.
   const { template, accent, scale, spacing, headingLang } = draft;
   const design = { template, accent, scale, spacing, headingLang };
-  const isDemo = [example, thaiExample].some(sample => {
+  const oldContacts = { email: "pim@example.com", website: "pimchanok.design" };
+  const isDemo = [
+    example, thaiExample,
+    { ...example, ...oldContacts, firstName: "Pimchanok", lastName: "Srisuk" },
+    { ...thaiExample, ...oldContacts, firstName: "พิมพ์ชนก", lastName: "ศรีสุข" },
+  ].some(sample => {
     const original = { ...sample, ...design };
     return (Object.keys(original) as (keyof Resume)[]).every(key =>
       JSON.stringify(draft[key]) === JSON.stringify(original[key]));
