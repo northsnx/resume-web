@@ -1,17 +1,19 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { brandName } from "../brand";
+import { pageMetadata } from "../seo";
 import BlogHeader from "./BlogHeader";
 import { posts } from "./posts";
 import "./archive.css";
 
 const archiveTitle = "บล็อกเรซูเม่ทั้งหมด";
 
-export const metadata: Metadata = {
-  title: `${archiveTitle} | ${brandName}`,
+export const metadata = pageMetadata({
+  path: "/blog/",
+  title: "วิธีเขียนเรซูเม่ จัดพอร์ต และส่งใบสมัครงาน",
   description: "รวมบทความเขียนเรซูเม่ จัดพอร์ต และส่งใบสมัคร พร้อมตัวอย่างประโยคให้ลองปรับใช้กับงานของคุณ",
-};
+  image: posts[0].cover,
+  imageAlt: `ภาพประกอบบทความ ${posts[0].title}`,
+});
 
 export default function BlogArchive() {
   return <div className="blog-reader">

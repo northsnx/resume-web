@@ -42,6 +42,8 @@ npm run dev
 
 ## บิลด์
 
+URL หลักของเว็บคือ `https://resume-web-beryl.vercel.app` หากเปลี่ยนโดเมน ให้ตั้งตัวแปรสภาพแวดล้อม `SITE_URL` เป็น URL รากของโดเมนใหม่ก่อนบิลด์ ระบบจะใช้โดเมนนั้นใน canonical URL, รูปตัวอย่างเมื่อแชร์, ข้อมูลบทความ และ `/sitemap.xml`
+
 สำหรับ Next.js บน Node.js ให้ใช้ `npm run build` แล้ว `npm start` สำหรับโฮสต์ไฟล์สแตติกให้สั่งใน PowerShell ดังนี้
 
 ```powershell

@@ -57,9 +57,6 @@
   background: var(--heading);
 }
 .reader-figure img { display: block; width: 100%; height: auto; }
-.reader-loading { overflow: hidden; }
-.reader-loading-cover { aspect-ratio: 3 / 2; background: var(--tint); }
-.reader-loading p { padding: clamp(21px, 2.6vw, 38px); color: var(--copy); }
 .reader-figure figcaption {
   position: absolute;
   right: 10px;

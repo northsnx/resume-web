@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { Fragment, Suspense } from "react";
+import { Fragment } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowRight, BookOpen, ChevronDown, FilePenLine, List, PenLine } from "lucide-react";
 import { brandName } from "../../brand";
+import JsonLd from "../../JsonLd";
+import { pageMetadata, siteUrl } from "../../seo";
 import BlogHeader from "../BlogHeader";
 import ArticleText from "../ArticleText";
-import { posts } from "../posts";
+import { posts, type Post } from "../posts";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -22,29 +24,55 @@ async function getPost(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getPost(params);
-  return { title: `${post.title} | ${brandName}`, description: post.deck };
+  return pageMetadata({
+    path: `/blog/${post.slug}/`,
+    type: "article",
+    title: post.title,
+    description: post.deck,
+    image: post.cover,
+    imageAlt: `ภาพประกอบบทความ ${post.title}`,
+  });
 }
 
-export default function BlogPost({ params }: Props) {
+export default async function BlogPost({ params }: Props) {
+  const post = await getPost(params);
   return <div className="blog-reader">
     <BlogHeader href="/blog/" label="กลับไปที่บล็อก"/>
     <main className="reader-layout">
-      <Suspense fallback={<div className="reader-story reader-loading" role="status">
-        <div className="reader-loading-cover" aria-hidden="true"/>
-        <p>กำลังโหลดบทความ…</p>
-      </div>}>
-        <ArticleContent params={params}/>
-      </Suspense>
+      <ArticleContent post={post}/>
     </main>
   </div>;
 }
 
-async function ArticleContent({ params }: Props) {
-  const post = await getPost(params);
+function ArticleContent({ post }: { post: Post }) {
   const position = posts.indexOf(post);
+  const articleUrl = new URL(`/blog/${post.slug}/`, siteUrl).href;
   const relatedPosts = [...posts.slice(position + 1), ...posts.slice(0, position)].slice(0, 3);
   return <>
     <article className="reader-story">
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BlogPosting",
+            mainEntityOfPage: articleUrl,
+            headline: post.title,
+            description: post.deck,
+            image: new URL(post.cover, siteUrl).href,
+            author: { "@type": "Organization", name: brandName, url: siteUrl.href },
+            articleSection: post.topic,
+            inLanguage: "th",
+          },
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "หน้าแรก", item: siteUrl.href },
+              { "@type": "ListItem", position: 2, name: "บล็อกเรซูเม่ทั้งหมด", item: new URL("/blog/", siteUrl).href },
+              { "@type": "ListItem", position: 3, name: post.title, item: articleUrl },
+            ],
+          },
+        ],
+      }}/>
       <figure className="reader-figure">
         <Image src={post.cover} alt="" width={960} height={640} loading="eager" fetchPriority="high"
           sizes="(max-width: 820px) 100vw, (max-width: 1230px) 67vw, 800px"/>
