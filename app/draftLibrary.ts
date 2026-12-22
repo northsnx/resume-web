@@ -46,7 +46,7 @@ export function resolveDraftId(requested: string | null) {
 export function rememberDraft(id: string) {
   const url = new URL(window.location.href);
   url.searchParams.set("draft", id);
-  for (const param of ["template", "lang", "library"]) url.searchParams.delete(param);
+  for (const param of ["template", "example", "lang", "library"]) url.searchParams.delete(param);
   if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
   try {
     localStorage.setItem(lastOpenedKey, id);

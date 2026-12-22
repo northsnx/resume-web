@@ -126,6 +126,15 @@
   line-height: 1.45;
 }
 .article-text p + p { margin-top: 12px; }
+.article-example {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--blue-deep);
+  font-weight: 600;
+  margin-top: 24px;
+  text-underline-offset: 4px;
+}
 .writing-examples { display: grid; gap: 10px; margin: 17px 0 0; }
 .writing-examples > div { padding: 14px 17px; border: 1px solid var(--border); border-radius: 12px; background: #f8faff; }
 .writing-examples > div + div { border-color: #ccdafa; background: var(--tint); }

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowRight, BookOpen, ChevronDown, FilePenLine, List, PenLine } from "lucide-react";
 import { brandName } from "../../brand";
+import { examples } from "../../examples/examples";
 import JsonLd from "../../JsonLd";
 import { pageMetadata, siteUrl } from "../../seo";
 import BlogHeader from "../BlogHeader";
@@ -45,6 +46,7 @@ export default async function BlogPost({ params }: Props) {
 }
 
 function ArticleContent({ post }: { post: Post }) {
+  const sample = examples.find(item => item.article === post.slug);
   const position = posts.indexOf(post);
   const articleUrl = new URL(`/blog/${post.slug}/`, siteUrl).href;
   const relatedPosts = [...posts.slice(position + 1), ...posts.slice(0, position)].slice(0, 3);
@@ -99,6 +101,9 @@ function ArticleContent({ post }: { post: Post }) {
           </ol></nav>
         </details>
         <ArticleText post={post}/>
+        {sample && <Link className="article-example" href={`/examples/${sample.slug}/`}>
+          ดูตัวอย่างเรซูเม่{sample.label} <ArrowRight size={17} aria-hidden="true"/>
+        </Link>}
       </div>
     </article>
     <aside className="reader-sidebar" aria-label="อ่านต่อและสร้างเรซูเม่">

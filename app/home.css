@@ -150,7 +150,8 @@ html:has(.example-dialog[open]) { overflow: hidden; }
   .home { --nav-h: 70px; }
   .home .brand { font-size: 1.22rem; gap: 7px; }
   .home .brand img { width: 29px; }
-  .home-nav nav { gap: 18px; }
+  .home-nav nav { gap: 4px; }
+  .home-nav nav button { padding-inline: 6px; }
   .home nav button { font-size: .92rem; }
   .home .home-cta { min-height: 49px; font-size: .98rem; padding-inline: 18px; gap: 8px; }
   .home .header-cta { min-height: 41px; font-size: .92rem; padding-inline: 15px; }
@@ -165,7 +166,7 @@ html:has(.example-dialog[open]) { overflow: hidden; }
   .home a.select-design { padding: 4px 10px; font-size: .85rem; margin-top: 0; }
   .steps { gap: 32px; }
   .faq-inner { grid-template-columns: 32% 1fr; }
-  .home-footer nav { gap: 17px; }
+  .home-footer nav { gap: 15px; flex-wrap: wrap; }
 }
 @media (max-width: 800px) {
   .home-width { width: 90%; }

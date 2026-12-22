@@ -15,7 +15,8 @@ import Paper from "./Paper";
 import "./home.css";
 
 const navigation = [
-  ["templates", "เทมเพลต"], ["how-it-works", "วิธีใช้งาน"], ["blog", "บล็อก"], ["faq", "คำถามที่พบบ่อย"],
+  ["templates", "เทมเพลต"], ["how-it-works", "วิธีใช้งาน"], ["examples", "ตัวอย่าง"],
+  ["blog", "บล็อก"], ["faq", "คำถามที่พบบ่อย"],
 ] as const;
 
 type SectionId = (typeof navigation)[number][0];

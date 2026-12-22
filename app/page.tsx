@@ -1,5 +1,6 @@
 import BlogSection from "./blog/BlogSection";
 import { brandName } from "./brand";
+import ExampleSection from "./examples/ExampleSection";
 import JsonLd from "./JsonLd";
 import LandingPage from "./LandingPage";
 import { pageMetadata, siteUrl } from "./seo";
@@ -24,6 +25,9 @@ export default function Home() {
       description,
       inLanguage: "th",
     }}/>
-    <LandingPage><BlogSection/></LandingPage>
+    <LandingPage>
+      <ExampleSection/>
+      <BlogSection/>
+    </LandingPage>
   </>;
 }

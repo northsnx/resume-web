@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { draftKey, emptyResume, hasContent, newId, type Resume } from "./resume";
 import { initialDraft, openDesign } from "./showcase";
+import { exampleResume, examples } from "./examples/examples";
 import { DraftActionError, firstDraftId, rememberDraft, resolveDraftId, savedDrafts, storageKey } from "./draftLibrary";
 
 type Status = "waiting" | "saved" | "editing" | "error" | "conflict";
@@ -70,6 +71,14 @@ function createDraftStore() {
     try {
       const params = new URLSearchParams(window.location.search);
       const requested = latest ? state.id : params.get("draft");
+      if (!requested && params.has("example")) {
+        const sample = examples.find(item => item.slug === params.get("example"));
+        if (sample) {
+          const data = exampleResume(sample, params.get("lang") === "en" ? "en" : "th");
+          activate(newId(), null, data, [], true);
+          return;
+        }
+      }
       const id = resolveDraftId(requested);
       const raw = localStorage.getItem(storageKey(id));
       const draft = initialDraft(raw);
