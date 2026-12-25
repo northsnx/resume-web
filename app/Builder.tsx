@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Content, Settings, Templates } from "./Editor";
 import { browserMeasure, estimatedWidth, layoutResume, WIDTH, type Measure } from "./document";
-import { emptyResume, example, hasContent, webUrl, type Resume } from "./resume";
+import { designOf, emptyResume, example, hasContent, webUrl, type Resume } from "./resume";
 import Paper from "./Paper";
 import { thaiExample } from "./showcase";
 import ToolDialog from "./ToolDialog";
@@ -133,9 +133,8 @@ function DraftEditor({ draft }: { draft: ReturnType<typeof useDraft> }) {
   }
   function confirmReset() {
     const sample = data.headingLang === "th" ? thaiExample : example;
-    const { title, template, accent, scale, spacing, headingLang } = data;
     change({ ...(reset === "blank" ? emptyResume : sample), chosenSample: reset === "example",
-      title, template, accent, scale, spacing, headingLang });
+      title: data.title, ...designOf(data) });
     resetDialog.current?.close();
     editor.current?.scrollTo({ top: 0 });
     viewport.current?.scrollTo({ top: 0 });

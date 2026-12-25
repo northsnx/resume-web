@@ -114,6 +114,70 @@ test("preflight can focus the first issue, export anyway or export directly with
   await expect(dialog).toHaveCount(0);
 });
 
+test("Auto numbers an older draft only while it spans multiple pages", async ({ page }, info) => {
+  await page.goto("/");
+  await page.evaluate(k => localStorage.setItem(k, JSON.stringify({
+    firstName: "Sam", email: "sam@example.com", template: "Frame",
+  })), key);
+  await page.goto("/builder/");
+  const papers = page.locator(".sheets .paper");
+  const summary = page.locator('textarea[name="summary"]');
+  await expect(papers).toContainText("sam@example.com");
+  await expect(papers).not.toContainText("Page ");
+  await summary.fill("Design\n".repeat(42));
+  await expect(papers).toHaveText([/Page 1 of 2$/, /Page 2 of 2$/]);
+  const footer = papers.first().getByText("Page 1 of 2");
+  const bounds = await footer.evaluate(node => {
+    const box = (node as SVGTextElement).getBBox();
+    return { right: box.x + box.width, top: box.y, bottom: box.y + box.height };
+  });
+  // SVG ink bounds can differ slightly from the measured text advance.
+  expect(Math.abs(bounds.right - 741)).toBeLessThan(2);
+  expect(bounds.top).toBeGreaterThan(1075);
+  expect(bounds.bottom).toBeLessThan(1099);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "ดูตัวอย่าง", exact: true }).click();
+  await expect(footer).toBeVisible();
+  const download = page.waitForEvent("download");
+  await pdfButton(page).click();
+  const path = info.outputPath("numbered.pdf");
+  await (await download).saveAs(path);
+  expect((await readFile(path)).toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
+  await page.getByRole("button", { name: "กลับไปแก้ไข" }).click();
+  await summary.fill("Design");
+  await expect(papers).toHaveCount(1);
+  await expect(papers).not.toContainText("Page ");
+});
+
+test("page number settings follow the heading language, persist and reset", async ({ page }) => {
+  await page.goto("/builder/");
+  await page.getByPlaceholder("ชื่อจริง").fill("Sam");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const papers = page.locator(".sheets .paper");
+  await button("ปรับแต่ง").click();
+  await expect(button("Auto")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("ขวาล่าง")).toHaveAttribute("aria-pressed", "true");
+  await button("แสดงเสมอ").click();
+  await button("ซ้ายล่าง").click();
+  await expect(papers.getByText("Page 1 of 1")).toHaveAttribute("x", "53");
+  await button("ไทย").click();
+  await expect(papers).toContainText("หน้า 1 จาก 1");
+  await expect.poll(() => savedDraft(page)).toMatchObject({ pageNumbers: "always", pageNumberPosition: "left", headingLang: "th" });
+  await page.reload();
+  await expect(papers).toContainText("หน้า 1 จาก 1");
+  await page.locator('textarea[name="summary"]').fill("Design\n".repeat(42));
+  await expect(papers).toHaveText([/หน้า 1 จาก 2$/, /หน้า 2 จาก 2$/]);
+  await button("ปรับแต่ง").click();
+  await button("ซ่อน").click();
+  await expect(papers).toHaveCount(2);
+  await expect(papers.filter({ hasText: /หน้า \d+ จาก/ })).toHaveCount(0);
+  await button("คืนค่าการออกแบบ").click();
+  await expect(button("Auto")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("ขวาล่าง")).toHaveAttribute("aria-pressed", "true");
+  await expect(papers).toHaveText([/Page 1 of 2$/, /Page 2 of 2$/]);
+});
+
 for (const lang of ["en", "th"]) {
   test(`Classic ${lang} sample fits on one A4 page in the preview and downloaded PDF`, async ({ page }, info) => {
     await page.goto("/builder/?template=Classic&lang=" + lang);

@@ -1,4 +1,4 @@
-import { designs, emptyResume, example, readDraft, type Resume } from "./resume";
+import { designOf, designs, emptyResume, example, readDraft, type Resume } from "./resume";
 
 export const thaiExample: Resume = {
   ...example,
@@ -23,8 +23,7 @@ export function initialDraft(raw?: string | null): Resume {
   if (draft === emptyResume || draft.chosenSample) return draft;
 
   // Older versions saved a demo automatically on template selection. Keep all user edits.
-  const { template, accent, scale, spacing, headingLang } = draft;
-  const design = { template, accent, scale, spacing, headingLang };
+  const design = designOf(draft);
   const oldContacts = { email: "pim@example.com", website: "pimchanok.design" };
   const isDemo = [
     example, thaiExample,

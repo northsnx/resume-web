@@ -3,7 +3,7 @@ import {
   Check, ChevronDown, ChevronUp, FilePlus2, Globe, Mail, MapPin,
   Palette, Phone, Plus, RotateCcw, Trash2, UserRound, type LucideIcon,
 } from "lucide-react";
-import { colors, designs, entriesFor, example, headings, isExtra, newEntry, newId, type Entry, type Resume, type ResumeSection } from "./resume";
+import { colors, defaultSettings, designs, entriesFor, example, headings, isExtra, newEntry, newId, type Entry, type Resume, type ResumeSection } from "./resume";
 import { layoutResume, type Measure } from "./document";
 import Paper from "./Paper";
 import { thaiExample } from "./showcase";
@@ -233,6 +233,14 @@ function HexColorField({ data, change }: EditProps) {
   </>;
 }
 
+const settings = [
+  { key: "headingLang", title: "ภาษาของหัวข้อ", options: [["en", "English"], ["th", "ไทย"]] },
+  { key: "scale", title: "ขนาดตัวอักษรเนื้อหา", options: [[0.9, "เล็ก"], [1, "กลาง"], [1.1, "ใหญ่"]] },
+  { key: "spacing", title: "ระยะห่างระหว่างส่วน", options: [[0.72, "กระชับ"], [1, "ปกติ"], [1.25, "โปร่ง"]] },
+  { key: "pageNumbers", title: "เลขหน้า", options: [["auto", "Auto"], ["always", "แสดงเสมอ"], ["hide", "ซ่อน"]] },
+  { key: "pageNumberPosition", title: "ตำแหน่งเลขหน้า", options: [["left", "ซ้ายล่าง"], ["center", "กลางล่าง"], ["right", "ขวาล่าง"]] },
+] as const;
+
 export function Settings({ data, change }: EditProps) {
   return <div className="settings-tab">
     <h2>ปรับแต่งเรซูเม่</h2>
@@ -241,16 +249,18 @@ export function Settings({ data, change }: EditProps) {
       <Swatches data={data} change={change}/>
       <HexColorField data={data} change={change}/>
     </div>
-    {(["headingLang", "scale", "spacing"] as const).map(key => {
-      const choices = key === "headingLang" ? ["en", "th"] : key === "scale" ? [0.9, 1, 1.1] : [0.72, 1, 1.25];
-      const labels = key === "headingLang" ? ["English", "ไทย"] : key === "scale" ? ["เล็ก", "กลาง", "ใหญ่"] : ["กระชับ", "ปกติ", "โปร่ง"];
+    {settings.map(({ key, title, options }) => {
+      if (key === "pageNumberPosition" && data.pageNumbers === "hide") return null;
       return <div className="setting" key={key}>
-        <h3>{{ headingLang: "ภาษาของหัวข้อ", scale: "ขนาดตัวอักษรเนื้อหา", spacing: "ระยะห่างระหว่างส่วน" }[key]}</h3>
-        <div className="choice-row">{choices.map((v, i) => <button key={v} aria-pressed={v === data[key]}
-          onClick={() => change({ [key]: v })}>{labels[i]}</button>)}</div>
+        <h3>{title}</h3>
+        <div className="choice-row" role="group" aria-label={title}>
+          {options.map(([value, label]) => <button key={value} aria-pressed={value === data[key]}
+            onClick={() => change({ [key]: value })}>{label}</button>)}
+        </div>
+        {key === "pageNumbers" && <p className="hint">Auto แสดงเลขหน้าเมื่อเรซูเม่มี 2 หน้าขึ้นไป</p>}
       </div>;
     })}
-    <button className="text-button" onClick={() => change({ headingLang: "en", scale: 1, spacing: 1, accent: colors[0][1] })}>
+    <button className="text-button" onClick={() => change(defaultSettings)}>
       <RotateCcw size={16}/>คืนค่าการออกแบบ
     </button>
   </div>;

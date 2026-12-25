@@ -289,5 +289,18 @@ export function layoutResume(data: Resume, measure: Measure): Shape[][] {
       section(entriesFor(data, block), title);
     }
   }
+
+  // Use the existing bottom margin once pagination is final, so numbering never adds a page.
+  const total = pages.length;
+  if (data.pageNumbers === "always" || (data.pageNumbers === "auto" && total > 1)) {
+    const footerSize = 11.5;
+    for (const [index, sheet] of pages.entries()) {
+      page = sheet;
+      const value = data.headingLang === "th" ? `หน้า ${index + 1} จาก ${total}` : `Page ${index + 1} of ${total}`;
+      const width = measure(value, footerSize, 400);
+      const x = { left: margin, center: (WIDTH - width) / 2, right: right - width }[data.pageNumberPosition];
+      text(value, x, HEIGHT - 34, footerSize, 400, "#94A3B8");
+    }
+  }
   return pages;
 }

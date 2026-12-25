@@ -81,6 +81,8 @@ export type Resume = {
   scale: number;
   spacing: number;
   headingLang: "en" | "th";
+  pageNumbers: "auto" | "always" | "hide";
+  pageNumberPosition: "left" | "center" | "right";
   chosenSample?: boolean;
 };
 
@@ -98,12 +100,22 @@ export const designs = [
   { id: "Frame", accent: "#863F54", caption: "กรอบเส้นบางรอบหน้า แยกแต่ละหมวดด้วยแถบสี", theme: "rose" },
 ] as const;
 
+export const defaultSettings = {
+  accent: colors[0][1], scale: 1, spacing: 1, headingLang: "en",
+  pageNumbers: "auto", pageNumberPosition: "right",
+} as const;
+
+export function designOf(data: Resume) {
+  const { template, accent, scale, spacing, headingLang, pageNumbers, pageNumberPosition } = data;
+  return { template, accent, scale, spacing, headingLang, pageNumbers, pageNumberPosition };
+}
+
 export const emptyResume: Resume = {
   title: "เรซูเม่ของฉัน", firstName: "", lastName: "", role: "", photo: "",
   photoSource: "", photoShape: "circle", crop: centerCrop, links: [],
   sections: coreKinds.map(kind => ({ id: kind, kind, title: "", hidden: false, entries: [] })),
   email: "", phone: "", location: "", website: "", summary: "", work: [], education: [],
-  skills: "", languages: "", template: "Modern", accent: colors[0][1], scale: 1, spacing: 1, headingLang: "en",
+  skills: "", languages: "", template: "Modern", ...defaultSettings,
 };
 
 export const example: Resume = {
@@ -164,13 +176,14 @@ export function readDraft(raw = localStorage.getItem(draftKey)): Resume {
   if (!raw) return emptyResume;
   const saved = JSON.parse(raw);
   if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("Invalid resume data");
-  // Older drafts predate optional sections, extra profile links and editable crops.
+  // Supply defaults for settings and fields added after the draft was saved.
   const item: Resume = { ...emptyResume, ...saved };
   if (Object.keys(emptyResume).some(key => typeof item[key as keyof Resume] !== typeof emptyResume[key as keyof Resume])
     || !validEntries(item.work) || !validEntries(item.education) || !validSections(item.sections)
     || !Array.isArray(item.links) || !item.links.every(link => link && typeof link.id === "string"
       && typeof link.label === "string" && typeof link.url === "string")
     || !designs.some(design => design.id === item.template) || !["en", "th"].includes(item.headingLang)
+    || !["auto", "always", "hide"].includes(item.pageNumbers) || !["left", "center", "right"].includes(item.pageNumberPosition)
     || !/^#[a-f0-9]{6}$/i.test(item.accent) || item.scale < 0.8 || item.scale > 1.3 || item.spacing < 0.6 || item.spacing > 1.5
     || !["circle", "square"].includes(item.photoShape) || !item.crop
     || ![item.crop.x, item.crop.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)
